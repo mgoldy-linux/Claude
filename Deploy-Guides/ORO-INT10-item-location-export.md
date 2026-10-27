@@ -1,30 +1,34 @@
 # Deployment Guide — ORO_INT10 P21 to Oro Item Location Detail export
 
-> DRAFT. Requirements doc v1.0 is still in review; columns may change and on-hand inventory may be added.
+> DRAFT, v1.1 of Matt's requirements. Columns may still change; run frequency (daily vs monthly) undecided.
 
 ## Artifact(s)
-- `C:\PowerShell-Scripts\Export-SQL\Export-ItemLocationSftp.ps1` — script: runs the item/location SELECT, streams `item_location_settings_export_YYYY_MM_DDThhmmss.csv`, SFTPs it, backs up the sent file
+- `C:\PowerShell-Scripts\Export-SQL\Export-ItemLocationSftp.ps1` — runs the item/location SELECT (`inv_mast` + `inv_mast_ud` + `inv_loc`), streams `item_location_settings_export_YYYY_MM_DDThhmmss.csv`, SFTPs it, backs up the sent file
 - `C:\PowerShell-Scripts\Export-SQL\New-ItemLocationExportFolders.ps1` — creates `D:\ItemLocationExport\<Env>\{logs,out,scripts,secure,sent}` on ASWEB1
-- Ticket: none yet (requirements doc `Documents\Ecomm\ORO_INT10 REQ P21 to Oro Item Location Detail 1.0.docx`, author Matt Munson)
-- No SQL object is created: the SELECT is inline (read-only on `inv_mast` + `inv_loc`).
+- Columns (v1.1): `P21_Inv_Mast_UID,P21_Location_ID,P21_Base_UOM,Stockable,Sellable,Discontinued,Delete,Standard_Cost`. Filter: header not deleted, `inv_mast_ud.pim_id IS NOT NULL` (Catsy ID), `class_id4` in ACTIVE/DISCONT/CUSTSPC/PHASEOUT.
+- Ticket: none yet (requirements doc `Documents\Ecomm\ORO_INT10 REQ P21 to Oro Item Location Detail 1.1.docx`, Matt Munson). No SQL object is created (read-only).
 
 ## Target environments
 Dev = Play, Sandbox = Play, Stage = Training, Prod = Prod (same map as the rep export). Task runs on ASWEB1 as SYSTEM.
 
 ## Dependencies & deploy order
-1. Matt supplies the SFTP folders (placeholders in the script: `/<Env>/ItemLocationImport/`) and confirms the Serv-U user (default `SalesRepExport` may not be allowed to write them).
-2. `New-ItemLocationExportFolders.ps1 -WhatIf`, then for real with `-CopyScripts ... -LockSecure`; `Unblock-File` the copies.
-3. Copy `orosvc.cred`, the key and `known_hosts` (key under `<Env>\scripts\.ssh`, SYSTEM-only ACL, owner Administrators — see feedback_scheduled_task_as_system_dpapi_openssh_key).
-4. Dry run `-SkipUpload` on ASWEB1 (PS 5.1 — only tested in pwsh 7 so far), then a real run to Dev, then Stage, Sandbox. Prod only after Matt approves and with `-ConfirmProd`.
-5. Register the per-env scheduled task (model: `Register-SalesRepExportTask.ps1`).
-Oro-side import must be ready (Matt / Oro). Asked of Oro: can it take a ~2M-row / ~55 MB file, or should we send deltas.
+Status on ASWEB1 (Dev only, 10/27): steps 1-5 done; 6-7 pending.
+1. SFTP folder: Dev = `/Dev/P21ItemLocationDetail/` (Matt, 10/27). Sandbox/Stage/Prod assumed to use the same folder name under their env — NOT confirmed.
+2. `New-ItemLocationExportFolders.ps1` (default root `D:\ItemLocationExport`), then `Unblock-File`.
+3. Copy `orosvc.cred` from `D:\SalesRepExport\<Env>` (machine DPAPI; copies normally). Copy key + `known_hosts` to `<Env>\scripts\.ssh`: elevated `takeown /f <src> /a`, temporary `icacls <src> /grant '*S-1-5-32-544:(R)'`, copy, **remove the grant from the source** (the live rep-export tasks use it), then `takeown /a` + `/inheritance:r` + `/grant:r '*S-1-5-18:(R)'` on the copy.
+4. Script into `<Env>\scripts` (an ISE paste adds a BOM — harmless; compare hashes against the repo file with a BOM prepended).
+5. Dry run `-SkipUpload` as yourself (OK on PS 5.1: 2,142,452 rows, ~40 s).
+6. The real upload must run as SYSTEM (the key is SYSTEM-only): one-time task `ItemLocation_Dev_TEST` whose action is `cmd.exe /c powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...\Export-ItemLocationSftp.ps1 -Instance Play-Dev -BaseDir D:\ItemLocationExport\Dev -SqlCredFile ...\orosvc.cred -KeyPath ...\scripts\.ssh\id_rsa -SftpUser SalesRepExport -UseTempName > ...\task-test-output.txt 2>&1`. Read the output file once; **never `Get-Content <log> -Wait`** (it locks the log and the script dies). Worked 10/27 12:01. Unregister the test task afterwards.
+7. Register the real per-env task (model: `Register-SalesRepExportTask.ps1`) once Matt/Oro settle the frequency. Prod only with Matt's approval and `-ConfirmProd`.
+Oro-side import must be ready (Matt / Oro).
 
 ## Backward-compat notes
 New interface, nothing existing changes.
 
 ## Verification
-- Play dry run 10/26: 2,142,913 rows, 55 MB, 27 s; header `P21_Inv_Mast_UID,P21_Location_ID,Stockable,Sellable,Discontinued,Delete,Product_Group`; 0 duplicate pairs; all flags Y/N.
-- Still to do: row-count/EXCEPT check vs a Prod run, logical reads/CPU of the `class_id4` filter from the plan-cache DMVs (not measured), size check on a real upload.
+- Play 10/27 (v1.1): 2,142,452 rows, 58.1 MB; 16 eligible items lack a pim_id; **105,741 rows have standard_cost = 0** (open question for Matt); 0 duplicate item/location pairs; flags all Y/N.
+- ASWEB1 (PS 5.1, orosvc, SYSTEM task): upload to `/Dev/P21ItemLocationDetail/` OK on attempt 1, remote size 60,915,904 bytes = local, backup kept in `sent\Play-Dev`.
+- Not done: Oro reading the file; the `class_id4` filter's logical reads/CPU from the plan-cache DMVs; any Prod run.
 
 ## Rollback
 Disable/delete the scheduled task; files are outbound only (remove the file from the SFTP folder if Oro should not pick it up). Nothing in P21 is written.

@@ -10,7 +10,7 @@ Each guide covers: artifact(s) & ticket · target environments · dependency & d
 
 | Ticket | Title | Status |
 |--------|-------|--------|
-| *(none)* | [ORO_INT10 item-location export (P21 -> Oro, SFTP)](ORO-INT10-item-location-export.md) | 🔵 **DRAFT 10/26 - script built, Play dry run only (2.1M rows, 55 MB).** Waiting on Matt: SFTP folder, Oro size answer, post-review columns. Nothing on ASWEB1 yet. |
+| *(none)* | [ORO_INT10 item-location export (P21 -> Oro, SFTP)](ORO-INT10-item-location-export.md) | 🟡 **10/27: v1.1 built; real upload to Dev SFTP verified (58 MB).** Waiting on Matt/Oro (can Oro read it, zero-cost rows, frequency, other env folders). No scheduled task yet. |
 | *(none)* | [kb_sales_history_report_view retirement - Order Search / Invoice Tab Price Cost Detail / Customer Tab Sales](kb-sales-history-report-view-retirement.md) | 🔵 **Order Search LIVE in Prod 10/19 (tested OK).** Invoice Tab + Customer Tab built in Play only; Prod rollout pending. |
 | SA-57028 | [Lost and Quarantine Bin report - all locations, quarantine_flag (Excel, DW)](SA-57028-lost-quarantine-bin-report.md) | 🟢 **Done 10/15 - Jami approved** (v2 adds first/last added date+user; delivered as `Lost_and_Quarantine_Bin -by who.xlsx`). No P21 change. |
 | SA-57068 | [Purchasing portals performance (Open BO Age fn v2 + NonSamples V4)](SA-57068-purchasing-open-bo-age-portal.md) | 🟡 **LIVE Prod+Play since 10/15; old elements/files retired 10/18.** Waiting on Cindy; KBJS index recheck 10/22. |
