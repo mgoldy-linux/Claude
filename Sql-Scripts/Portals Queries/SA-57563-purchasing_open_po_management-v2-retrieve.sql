@@ -3,9 +3,11 @@
 -- October 14, 2016
 -- Based on the open_po_with_line_detail portal from Allen
 -- 08/09/2022: Added product group
+-- 20251106 SA 34054 Testing adding Aprroved & Printed in Play Only,Matt start with only adding approved, not printed  - I will drop it off
 -- 20261022 SA 57563 add po_writer (PO Writer = p21_view_po_hdr.requested_by, the Buyer entered on the PO) as the LAST column,
 --          next to buyer (Buyer from Supplier Maintenance, Purchase tab). New column goes last so existing column positions do not shift.
 -- 20261022 SA 57563 replaced kb_view_item_classifications_loc100 with direct inv_mast / class / product_group joins (im, c1, pg).
+-- 20261026 SA 34054 change was disapproved; the Approved test column is not in this query
 ----------------------- 
 
 SELECT 
