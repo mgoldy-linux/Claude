@@ -1,6 +1,6 @@
 # Deployment Guide — SA 57563 PO Writer column on purchasing portals
 
-> Status 10/26: 7 portals BUILT + proven on Prod (read-only) and in Play; Pamela approved what was sent (EDI ack + WO Directs + EDI ack mine not yet shown to her). `purchasing_open_po_management_mine` needs no change (already shows PO writer, filtered to supplier buyer = you). NOT deployed to Prod - see **Prod rollout plan** at the end.
+> Status 10/27: LIVE in Prod. 7 portals installed by Mark in Portal Maintenance (checked with test user Island2; Pamela: no additional portals). Old elements kept for rollback; cleanup in 1-2 weeks.
 
 ## Artifact(s)
 Portal `.srd` retrieve SQL (pasted into InfoMaker by Mark; every file has all notes between the two `-----` lines). All in `Sql-Scripts/Portals Queries/`:
@@ -81,3 +81,10 @@ Do NOT copy `purchasing_open_po_management_v1` (abandoned Play test, uid 333). P
 - DONE 10/26: the 7 new `.srd` files copied Play -> Prod share (SHA-256 matched); old Prod files untouched. Pre-flight EXCEPT proof re-run on Prod: all 7 = 0/0.
 - SCRIPTS (not run in Prod): `Portals/SA-57563/Deploy-PoWriter-Portals-Prod.sql` (dry run by default, `@apply = 1` commits; stops without changes if anything is not as expected; new uids drawn from `dbo.seq_portal_element`, which was in sync 329 = MAX 329) and `Portals/SA-57563/Rollback-PoWriter-Portals-Prod.sql`. Tested: parse + pre-checks read-only on Prod; full deploy + rollback cycle inside one rolled-back transaction on P21Training (state returned to the original).
 - Install = open the deploy script in SSMS on P21.allsurfaces.com, run once as is (dry run, check the result grid), set `@apply = 1`, run again, restart P21, check as Cindy.
+
+### Prod install - what actually happened (10/26-10/27)
+- Mark installed by hand in Portal Maintenance (not with `Deploy-PoWriter-Portals-Prod.sql`; it would now stop at its first pre-check, and the rollback script's element names no longer match - both kept only as reference). Result checked in Prod 10/27: all 7 portals on the expected datawindow, each new file in exactly one portal, no orphan new elements, old elements (uids 45, 78, 81, 241, 242, 285, 323, 328) renamed and out of every portal, `seq_portal_element` = MAX(uid) = 336.
+- To roll back one portal now: put its old element back in the portal (old element names: `... V0`, `BR OPEN PO V1`, `... V4`) and remove the new one.
+- Users: log out and back in to see the column; a widget with a portal selected must be deleted and recreated.
+- Cleanup (not done): inactivate the old elements, then move the old `.srd` to `Previous-Portals` (DB first, file second).
+- Wave 2 portals (`purchasing_open_po_edi_ack_mine`, `csr_direct_orders_all_pad_only`, `purchasing_open_backorders_samples`, `pm_open_po_wo_directs`): Pamela said no additional portals, so NOT deployed. The edi_ack_mine SQL is built and kept in the repo.
