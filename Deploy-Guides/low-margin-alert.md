@@ -972,3 +972,105 @@ failures remain unexplained.
 
 **Status: 🟡 nothing built. Awaiting Evan on the rep-routing proposal; the `asi_` vs `kb_` question must be settled
 first.**
+
+---
+
+## 2026-10-26 — sales rep email: the `@alltileccs.com` domain swap (new deployable), and the To→CC client error
+
+### Correction to the section above — the `asi_` vs `kb_` question is SETTLED
+
+That question was answered on **2026-10-08** and should not be re-derived: `asi_table_customer_comclass_salesrep`
+is the real, hand-maintained source; `kb_table_customer_comclass_salesrep` is a **derived snapshot**,
+TRUNCATE+INSERT rebuilt nightly by `kb_proc_evaluate_salesrep_assignments` (step 3 of Agent job
+`_asi_Nightly_Procedures(about_3am)` — enabled, ran 10/26). `kb_fn_get_salesrep` was re-pointed to `asi_` on
+2025-01-01 and the bad kb_→asi_ copy proc was dropped 10/8. The kb_ **table** survives only because its readers
+were never re-pointed — 13 of them, still live (**1,415 seeks + 117 scans**, last read 10/26 10:12 AM). Row counts
+10/26: `asi_` 143,898, `kb_` 364,902 — the gap is the nightly rebuild landing on a different count, not
+incremental writing. Definitions dumped for review to `Sql-Scripts\KB-Usage\comclass-readers\`; re-pointing plan in
+`Docs\Salesrep-Alert-Routing-Plan-2026-10-26.md`.
+
+### Do NOT change a recipient's To/CC in the P21 client
+
+Changing `<primary_salesrep_email>` from **To** to **CC** on uid 104 threw *"An error has occurred accessing alert
+information"* and **rolled back** (verified: 104/105/106/107 all still `date_last_modified = 2026-09-21 11:12:02`,
+10 filter-grid rows each, `where_clause` 362 / 367 / 374 / 331 chars, `rma_flag <> 'Y'` intact in all four).
+Neither specific known cause applied (`next_execution_start_point` non-NULL; grid populated), so it was the
+generic client failure already seen in Play 9/24.
+
+**Do not retry it in the client.** A client save regenerates `where_clause` wholesale from the filter grid, and
+uid 106's −5% OR condition has no grid representation — a successful save would silently revert the +5% bug and
+drop the RMA exclusion from all four. Recipient changes go through SQL on `alert_recipient`.
+
+And the change itself is pointless: `p21_sp_alert_generation` **promotes CC to To** when the To line empties after
+stripping (`IF LEN(@PR) = 0 … SET @PR = @PRCC`), and `alert_queued_mail` has no CC/BCC column, so a **resend
+delivers to To only** — a CC'd rep would never receive a resent alert.
+
+### New artifact — `Sql-Scripts\Alerts\Fix-Salesrep-Email-Domain-Swap.sql`
+
+**What it fixes.** `<primary_salesrep_email>` comes from `contacts.email_address`
+(`p21_view_alert_oe_OrderEntry` line 118, via `oe_hdr_salesrep.primary_salesrep='Y'` → `contacts.id` line 373).
+**17 real reps still carry `@alltileccs.com`** there — a dead domain, left behind by a migration that updated
+logins only. Those addresses are not blank: they look deliverable and go nowhere, which fits the hardcoded
+`reason_cd 1060` better than a blank does. Prod among `contacts.salesrep='Y'`: 66 NULL, 36 alltileccs, 88 clean.
+
+**Most blanks are correct and out of scope.** House/bucket accounts carry `salesrep='Y'` with no mailbox by design
+(All Surfaces House Supplies 7913 is primary rep on 24,407 orders/60d; also Shag Tools House 281, House
+Flooring 1041, House Surfacing 1042, 13 × Walcro House ###, Vendor Rep, `( Unassigned )`). The 66-NULL population
+belongs to the separate 9/23 script `Fix-Blank-Salesrep-Emails-From-Login.sql`, which has **never** been run on Prod.
+
+**Safety property — read this before widening the script.** The contact→login join is a fuzzy name match
+(`contact_id` is sparse, nickname beats first name). The script therefore requires **identical local parts**, so
+even a wrong login match can only ever change the text *after* the `@` — it can never redirect a rep's address to
+another person. Excluded deliberately: NULL contacts, house accounts, differing local parts (Kevin Isken `kisken@`
+vs login `kevini@`; Doris Rove-Stevens holds `nmrugacz@`), logins still on `@alltileccs.com`, and multi-address
+contacts (Steven Johnson holds two, `;`-separated).
+
+**Blast radius to state out loud:** `contacts.email_address` is read by anything that emails that contact, not just
+the alert — order acknowledgements included. For these 13 that is the intent, but it is wider than "fix the alert."
+
+| step | where | what | status |
+|---|---|---|---|
+| 1 | any | section 0 guard — confirm server / db / login | — |
+| 2 | any | sections 1–2 — build `#swap`, read the preview | — |
+| 3 | any | section 3 — **save the rollback output before updating** | — |
+| 4 | Play | section 4 uncommented | ✅ **run 2026-10-26**: `rows_changed 13 / still_alltileccs 0 / now_allsurfaces 13`, committed inside the transaction's own count check |
+| 5 | Prod | section 4 | ⛔ **NOT RUN** — still commented out, awaiting go-ahead |
+| 6 | any | section 5 — verify through the alert view | ⚠ cannot run outside a live fire (see below) |
+
+**Rollback:** section 3 emits one `UPDATE dbo.contacts SET email_address = '<old>' WHERE id = '<id>';` per row.
+The Play rollback (13 statements) is in the session scratchpad, not the repo.
+
+**Play IDs used (taken from Prod, hardcoded on purpose):** `1016, 1018, 1034, 1051, 1057, 1062, 1066, 1073, 1089,
+1091, 21563, 2675, 6050`. **Trap:** Play's `users.delete_flag` is `'Y'` for *every* login, so the candidate query
+returns 0 rows there — the authoritative IDs must come from a Prod read.
+
+**Still needs a human decision:** 4 reps — Craig Schrupp, Craig Toth, Nicole Collins, Peter Breunig — hold the
+correct address on a `delete_flag='Y'` login yet are primary rep on live Prod orders. Either the login is stale or
+they have left.
+
+### Verification limits
+
+`p21_view_alert_oe_OrderEntry` is gated on `pending_alerts.marked_for_processing_flag = 'Y'` (line 490), so it
+returns **zero rows except while an alert is actually queued** — on Prod as well as Play. Section 5 of the script
+therefore cannot prove token rendering outside a live fire. Play cannot prove it either: every active recipient on
+104/105/106/107/110 is `mgoldyn` only and there is **no `<primary_salesrep_email>` recipient in Play at all**.
+
+### Testing alerts in Play without sending email
+
+| approach | verdict |
+|---|---|
+| `enable_email_functionality` system setting | **No** — referenced by zero SQL modules; client-side only |
+| set `email_type` off `SMTP` | **No** — all five Play alerts have `sender_email_address = NULL`, so the From comes from `alert_default_smtp_sender_email`, read only when `email_type='SMTP'`. Blank sender then hits `p21_sp_send_mail` line 44 and **reroutes to MAPI** |
+| wrap in a transaction and roll back | **No** — `nsp_smtp_mail` is an extended proc, not `sp_send_dbmail`; not transactional |
+| **stub `dbo.p21_sp_send_mail`** | **Recommended** — single choke point for both the SMTP (line 47) and MAPI (line 62) branches. Log the parameters to a table and `RETURN 0` |
+
+Restore script already captured: **`Sql-Scripts\Alerts\RESTORE-p21_sp_send_mail-Play-ORIGINAL.sql`** — Play's
+original 5,677-char definition with `CREATE PROCEDURE` rewritten to `ALTER PROCEDURE`, so the restore is a single
+execute. **Not applied — awaiting go-ahead:** while stubbed, **no Play email of any kind sends**, including order
+acks, invoices and anyone else's testing. Keep the window short and tell whoever is testing.
+
+Free either way: `p21_sp_alert_generation` lines 1039–1055 already `PRINT` the whole rendered message
+(From / To / CC / BCC / Subject / Attached / Body) immediately before each send.
+
+**Status: 🟡 Play domain swap DONE and verified (13 reps). Prod NOT changed — section 4 still commented out.
+`p21_sp_send_mail` NOT stubbed. End-to-end token rendering unproven (needs a live fire).**
