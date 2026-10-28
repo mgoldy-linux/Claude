@@ -26,6 +26,8 @@ Play is otherwise safe for this: every active recipient on 104/105/106/107/110 i
 
 ## Step 2 — Prod: the 13 domain swaps
 
+**DONE 2026-10-28 (Prod, ASP21DB1/P21, run by MGOLDYN):** preview showed 13 rows, every local part identical, all logins `delete_flag='N'`; update returned `rows_changed = 13`, `leftover = 0`. Rollback statements were in the section 3 output. Not yet re-read through the alert view (section 5) - do that on the next session. Unblocks Step 4: 108 low-margin orders (120d, DW) would otherwise have been routed to a mapped rep on `@alltileccs.com`.
+
 Script: `Sql-Scripts\Alerts\Fix-Salesrep-Email-Domain-Swap.sql` (section 4 commented out — running it is a deliberate act).
 
 - Scope is **only a domain swap**: identical local part required, so even a wrong fuzzy name match cannot change the address to a different person. Only the text after `@` can ever change.
