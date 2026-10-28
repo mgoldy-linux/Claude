@@ -43,8 +43,8 @@ DECLARE @dbs TABLE (db SYSNAME);
 INSERT INTO @dbs (db) VALUES
      (N'P21Play')
     ,(N'P21Dev')
-    ,(N'Training')            -- adjust if it is really P21Training
-    ,(N'Business Rules');     -- adjust if it is really P21BusinessRules
+    ,(N'P21Training')            -- adjust if it is really P21Training
+    ,(N'P21BusinessRules');     -- adjust if it is really P21BusinessRules
 
 /*--- STEP 1: PREVIEW across every listed database ------------------------*/
 DECLARE @db SYSNAME, @sql NVARCHAR(MAX);

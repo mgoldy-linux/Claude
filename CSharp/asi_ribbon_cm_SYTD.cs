@@ -31,6 +31,9 @@
 //   - ADDED net sales filters: item_id <> 'CREDITMISC' (excludes credit memos), rma_flag <> 'Y' (excludes return lines)
 //   - ADDED DISTINCT invoice_line_uid subquery to deduplicate rows caused by multiple salesreps per invoice line
 //   - ADDED FormatSalesAbbr() -- inline C# number abbreviation replaces kb_fn_number_shorten entirely
+// 2026-10-27  Bus App Team
+//   - CHANGED FormatSalesAbbr() suffix "mln" -> "M" and one decimal only under 10 of the unit ($1.0M, $12M, $412k, $2.4k)
+//     -- the old "$1.0mln" was clipped to "$1.0..." on the Customer Maintenance Large Font Metric tile
 // ============================================================
 
 using P21.Extensions.BusinessRule;
@@ -153,10 +156,12 @@ namespace asi_RibbonMetrics
 
     // ADDED: replaces kb_fn_number_shorten
     // Formats a decimal sales value as an abbreviated string:
-    //   >= 1,000,000  →  $1.3mln
-    //   >= 1,000      →  $2.4k
+    //   >= 1,000,000  →  $1.3M   ($12M from 10M up)
+    //   >= 1,000      →  $2.4k   ($412k from 10k up)
     //   < 1,000       →  $450
     //   negative      →  -$2.1k
+    // CHANGED 2026-10-27: "mln" -> "M" and one decimal only under 10 of the unit, so the string fits the
+    // Large Font Metric tile (the old "$1.0mln" showed as "$1.0..." in Customer Maintenance).
     private static string FormatSalesAbbr(decimal value)
     {
       if (value == 0m)
@@ -166,12 +171,18 @@ namespace asi_RibbonMetrics
       decimal abs = Math.Abs(value);
       string formatted;
 
-      if (abs >= 1000000m)
-        formatted = "$" + Math.Round(abs / 1000000m, 1).ToString("0.#") + "mln";
-      else if (abs >= 1000m)
-        formatted = "$" + Math.Round(abs / 1000m, 1).ToString("0.#") + "k";
-      else
+      if (abs < 1000m)
+      {
         formatted = "$" + Math.Round(abs, 0).ToString("0");
+      }
+      else
+      {
+        // 999,500+ rounds to 1,000k, which must read as $1.0M, not $1000k
+        bool millions = abs >= 1000000m || Math.Round(abs / 1000m, 0) >= 1000m;
+        decimal scaled = millions ? abs / 1000000m : abs / 1000m;
+        decimal rounded = Math.Round(scaled, scaled < 10m ? 1 : 0);
+        formatted = "$" + rounded.ToString(rounded < 10m ? "0.0" : "0") + (millions ? "M" : "k");
+      }
 
       return negative ? "-" + formatted : formatted;
     }

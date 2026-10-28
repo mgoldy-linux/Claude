@@ -2,10 +2,8 @@
 
 > Produced during development. Update as the artifact changes; commit with the code.
 
-**Status: 🟡 Ready to test/deploy — built and reviewed 2026-03-27, never deployed or logged.**
-Code is finished and matches the changelog exactly. What's left is entirely manual, in-client
-work this session can't perform: register the rule in a P21 ribbon config, then run the TC-01..08
-test plan against a live customer ribbon. No further coding needed unless testing surfaces a bug.
+**Status: 🟡 10/27 - superseded by combined DLL `asi_ribbon_cm.dll`. BRR + Play verified; Prod switch NOT confirmed; Dev + Training NOT updated.**
+See "2026-10-27 rollout" at the bottom. The stand-alone `asi_ribbon_cm_SYTD.cs` below is kept as source only - do NOT put `asi_ribbon_cm_SYTD.dll` in a share next to `asi_ribbon_cm.dll` (duplicate class = same-key error).
 
 ## Request
 Rewrite the customer-ribbon "YTD Sales" tile business rule, `kb_CustRM_getYTDSalesAbbr`, to fix a
@@ -97,3 +95,14 @@ Per the changelog: re-enable `kb_CustRM_getYTDSalesAbbr` in the P21 ribbon confi
 - [ ] Deploy to Prod once Dev/Test passes clean
 - [x] `kb-replacement-tracker.csv` updated (3 rows: rule rename, view swap, function removal)
 - [ ] Delete `kb_CustRM_getYTDSalesAbbr` after one week of clean Prod operation
+
+## 2026-10-27 rollout - `asi_ribbon_cm.dll` (Sales YTD + Open Orders in ONE DLL)
+- **Artifacts:** `CSharpsi_ribbon_cm.cs` (rules `asi_ribbon_cm_SYTD`, `asi_ribbon_cm_OPENORD`; compiled `C:\Business_Rulessi_ribbon_cm.dll`, 12,800 bytes, built 10/27 4:51 PM). Stand-alone sources `asi_ribbon_cm_SYTD.cs` / `asi_ribbon_cm_OPENORD.cs` are identical logic. Display "$1.0M" / "$412k" (was "$1.0mln", clipped on the tile).
+- **Replaces:** `kb_CustRM_getYTDSalesAbbr` (rows 9, 11) and `kb_CustRM_OpenOrdersAbbr` (rows 10, 16) in `dbo.ribbon_metric` (the tiles live there, not in `business_rule`). Rows 11/16 are Customer Master Inquiry.
+- **Per environment:** (1) make sure NO other `asi_ribbon_cm*.dll` is in the share; (2) copy the DLL to `\ASP21FS1.ahi.local\{Env}\BusinessRulesDLL`; (3) in the ribbon metric editor set the rule name and **re-pick the Field Selector** (`customer_id`, `customer_type_cd`; new rules use no aliases); (4) log in again.
+- **Verify:** tile values vs expected (Open Orders 1212528 Stride Floors ~$303k, 1000260 All Tile ~$5.2k; Sales YTD 1014280 ~$1.4M, 1046538 ~$1.2M). Proof of execution = plan cache (new `p21_sales_history_view` / `oe_hdr_salesrep` statements, old `kb_` statements stop). `business_rule_log` Invoke/Return only appears if the client logged in with Alt-T. `Initialize` rows still show same-key collisions.
+- **Status by env:** BRR DONE + verified (101 Success, 0 failures). Play DONE + verified (plan cache; log empty because no Alt-T). Prod: Mark said ship 10/27 - **not confirmed**. Dev: TODO. Training: TODO (Mark's reminder). Dev/Training must end on the same build as Prod.
+- **Known variance (accepted, COUPON fix pending):** Sales YTD drops `other_charge_item='Y'` lines, incl. COUPON: customer 3021352 +3.3% vs old. Proposed `AND (other_charge_item='N' OR item_id='COUPON')` - needs rebuild + BRR/Play retest, then a single-file swap. Customer 1016955 +1.07% unresolved. Open Orders: all 3,224 (BRR) / 3,230 (Play) customers equal to the old view.
+- **Performance:** old tile on Prod avg 68K reads (worst 2.65M, 25.5 s). BRR real use new avg 29,746 vs old 98,708 (different customers). Open Orders old avg 238 reads - retirement only. Prod numbers + same-customer benchmark still to do.
+- **Rollback:** point the four rows back at the old kb_ rule names; the old DLLs stay in place >= 1 week.
+

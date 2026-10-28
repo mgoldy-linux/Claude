@@ -29,13 +29,26 @@ All 6, one at a time, lower environments first:
 - ✅ Play — done 2026-08-05, all 24 files
 - ✅ Training — done 2026-08-05, all 24 files
 - ✅ Upgrade — done 2026-08-05, all 24 files
-- 🔵 **Prod (last) — started 2026-08-07.** 9 files archived so far: `P21.Accounting.MX.dll`
+- 🔵 **Prod (last) — started 2026-08-07; +26 files archived 2026-10-27 (see "Prod DLL archive — 2026-10-27" below).** 9 files archived by 8/7: `P21.Accounting.MX.dll`
   (re-verified zero rows in live `sat_invoice_auxfoliorep_mx`/`sat_payment_transfer_mx` on Prod
   itself, not just carried over from lower envs) + the 8-file `kb_Order_SaleDay*`/`kb_Order_Sale_*`
   family (6 confirmed via rule-name match, 2 orphans re-confirmed zero `business_rule` rows on
   Prod). The original 24-file dev-iteration batch (`DirectShipPriceCheck*`, `OrderEntry_SalesRepAddition*`)
   has **not** been run against Prod yet — full audit via `Get-BusinessRuleDllStatus.ps1 -Instance Prod`
   is in `C:\_P25\Data-Out\CSV\Get-BusinessRuleDllStatus.ps1-20260807-Prod.csv`.
+
+### Prod DLL archive — 2026-10-27 (two passes, both clean)
+Triggered by `business_rule_log` Initialize rows on Prod ("An item with the same key has already been added", e.g. `DirectShipPriceCheck_0801_0805.dll`).
+Script now has `-OnlyPattern` (wildcard filter on the hardcoded list; omit for the whole list) and no longer errors on `-WhatIf` at the final `Invoke-Item`.
+**Gotcha:** the script's full list is now 41 files, ~12 of them added 8/7 from BusinessRules-only evidence. Never run it on Prod unfiltered — always `-OnlyPattern` + `-WhatIf` first.
+1. **18 files** — the 15 `DirectShipPriceCheck_*` + 3 `OrderEntry_SalesRepAddition*`. Preview showed exactly 18.
+2. **8 files** — `kb_Customer_Closed.dll`/`_r1`, `OrderLineSalesRepAddition.dll`/`_LIVE`, `RMA_RestockAdjustment.dll`/`_V2`, `kb_Order_RequiredDate_r1`/`_r2` (added to the list 10/27). Result: Files archived 8 of 8, 0 errors.
+   Basis: `Get-BusinessRuleDllStatus-Reflection.ps1 -Instance Prod` (0 load errors) + Prod `business_rule`, matched with underscores/spaces/case ignored — the script's exact match misses every `kb_` DLL because `GetName()` returns e.g. `kbOrderRequiredDater3` (no underscores) vs DB `kb_Order_RequiredDate_r3`. Treat its "UNRESOLVED" as unreliable for `kb_` files.
+   Kept (Active/protected): `kb_Order_RequiredDate_r3`, `kb_Order_Validator` + `_v2`, `RMA_RestockAdjustment_V3` (Active+Inactive rows).
+- **Still to verify:** a user logs out/in, then no new `business_rule_log` rows `LIKE '%same key%'` after the pre-run max `business_rule_log_uid`; test an RMA restock charge and Order Entry required date.
+- **Still held on Prod (not archived):** `kb_ValidateOO_BlockSave`, `OrderEntryFund`, `RebatePricingTracker`, `rewardRules`, `AddSalesRepToOrder` (verify against Prod `business_rule` first); `kb_RibbonMetrics` + `_r1` (no DB rows match any of their 7 rule names — no evidence either way); the 12 `kb_`/`js_` files in the 9/11 table.
+- **Inactive Prod rows left behind (hard delete, separate step):** `kb_Customer_Closed_r1`, `kb_Customer_Closed_Workflow_r1`, `kb_Order_RequiredDate` (bare), `OrderLineSalesRepAddition_LIVE`.
+- RMA `_V2` and `_V3` declared the identical rule name "Restock Charge Adjustment Complete" (the `_V2` file is now archived).
 
 ## ⚠ Incident — kb_Shipping_IBFSurcharge.dll archived in error (2026-08-07, caught same day)
 Archived on `BusinessRules` at 12:23 PM based only on matching `kb_Shipping_IBFSurcharge_Add`/
@@ -183,3 +196,9 @@ a hardcoded file list, so it stays correct as more files get archived.
 - Decide whether to archive the 3 orphaned `kb_Order_SaleDay` files (201906/202205/generic) the same way as the others.
 - Broader `kb_` rule list from the P21 "Rules" screen has many more entries beyond the sale-day family (`kb_Customer_Closed_r1`, `kb_Customer_Closed_Workflow_r1`, `kb_Order_Workflow`, `kb_Shipping_IBFSurcharge_Add`/`_Update` ×3, etc., all Inactive) — candidate for a future dedicated diligence pass under the 2026 kb_/js_ retirement goal, not started.
 - Two RuleManager assembly flavors observed side-by-side in the fleet — `P21.Extensions.BusinessRule.RuleManager` and the older `Activant.P21.Extensions.BusinessRule.RuleManager` — suggests inconsistent client build/version across users. Not yet investigated.
+
+### Addendum 2026-10-27 (ribbon work)
+- `kb_RibbonMetrics.dll` / `_r1.dll` are IN USE on Prod (ribbon rows 5, 6, 8, 17, 18 = kb_OrderRM_*). Do NOT archive them on Prod. BRR-only reversible test idea: move the base `kb_RibbonMetrics.dll` (keep `_r1`), re-login, check Credit Status / Cut Off Time / Subtotal / Pays Srchg tiles. Not done.
+- Stand-alone ribbon DLLs collide with the combined `asi_ribbon_cm.dll` (same class names). Archived in BRR: `asi_ribbon_cm_OPENORD.dll`, `asi_ribbon_cm_SYTD_T2.dll`. Only one build of a DLL in a live share.
+- Use the plan cache to prove a rule ran; `business_rule_log` Invoke/Return needs an Alt-T login.
+
