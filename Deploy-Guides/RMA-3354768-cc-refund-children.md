@@ -1,7 +1,7 @@
 # RMA 3354768 - delete leftover Linked Credit Card Refund children
 
 **Artifact:** `Sql-Scripts\RMA-3354768-Delete-Linked-CC-Refund-Children.sql` (one-off data fix, no ticket)
-**Environments:** Play (done, verified 2026-10-28) -> Prod P21 (approved by Efrain, not yet run)
+**Environments:** Play (done, verified 2026-10-28) -> Prod P21 (done 2026-10-28 by Efrain, no issues; verified read-only: children 0, order cancelled)
 
 ## What it does
 Deletes the three child rows that stop P21 deleting `ar_payment_details` 772034 (a $0.00 refund that never reached the card
@@ -24,3 +24,6 @@ were $0.00 / empty records from 2022.
 ## Notes
 - Prod ids were only partly read (295406). Key guards in the script roll everything back on a mismatch.
 - The remittance row sits in a cash drawer: Efrain was asked and approved.
+
+## Outcome
+Prod: all three children gone, order 3354768 `cancel_flag = Y`, 772032 intact. Payment row 772034 still exists as a childless $0.00 row (harmless).

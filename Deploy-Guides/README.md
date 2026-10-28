@@ -10,7 +10,7 @@ Each guide covers: artifact(s) & ticket · target environments · dependency & d
 
 | Ticket | Title | Status |
 |--------|-------|--------|
-| *(none)* | [RMA 3354768 - delete leftover Linked CC Refund child rows](RMA-3354768-cc-refund-children.md) | 🟡 **10/28: Play fixed + verified; Efrain approved Prod; Prod run pending.** |
+| *(none)* | [RMA 3354768 - delete leftover Linked CC Refund child rows](RMA-3354768-cc-refund-children.md) | ✅ **Done 10/28: Play fixed; Efrain deleted the 3 child rows in Prod, no issues; order cancelled.** |
 | *(none)* | [ORO_INT10 item-location export (P21 -> Oro, SFTP)](ORO-INT10-item-location-export.md) | 🟡 **10/27: v1.1 built; real upload to Dev SFTP verified (58 MB).** Waiting on Matt/Oro (can Oro read it, zero-cost rows, frequency, other env folders). No scheduled task yet. |
 | *(none)* | [kb_sales_history_report_view retirement - Order Search / Invoice Tab Price Cost Detail / Customer Tab Sales](kb-sales-history-report-view-retirement.md) | 🔵 **Order Search LIVE in Prod 10/19 (tested OK).** Invoice Tab + Customer Tab built in Play only; Prod rollout pending. |
 | SA-57028 | [Lost and Quarantine Bin report - all locations, quarantine_flag (Excel, DW)](SA-57028-lost-quarantine-bin-report.md) | 🟢 **Done 10/15 - Jami approved** (v2 adds first/last added date+user; delivered as `Lost_and_Quarantine_Bin -by who.xlsx`). No P21 change. |
