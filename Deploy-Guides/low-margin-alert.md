@@ -1074,3 +1074,28 @@ Free either way: `p21_sp_alert_generation` lines 1039–1055 already `PRINT` the
 
 **Status: 🟡 Play domain swap DONE and verified (13 reps). Prod NOT changed — section 4 still commented out.
 `p21_sp_send_mail` NOT stubbed. End-to-end token rendering unproven (needs a live fire).**
+
+### 2026-10-27 — re-read of Play: the rep REFERENCE was never changed, only the data
+
+Worth stating explicitly, because the two are easy to conflate and they lead to different work. Verified against
+`P21Dev.allsurfaces.com` / `P21Play`:
+
+| check | result |
+|---|---|
+| the 13 swapped contacts still on `@allsurfaces.com` | **13** |
+| any of the 13 still on `@alltileccs.com` | **0** |
+| `p21_view_alert_oe_OrderEntry` references `comclass_salesrep` | **0** |
+| the view still joins `oe_hdr_salesrep` | present |
+| the view still reads `contacts_salesrep.email_address` | present |
+
+So the domain swap fixed **data**. The view still asks *"who is flagged `primary_salesrep = 'Y'` on this
+order?"* and still reads that contact's email — in Play, in Prod, everywhere. That means the swap only helps
+where the rep was already the right person; it does nothing for an order whose primary rep is wrong to begin
+with, which is the larger problem (**1,848 of 7,207** alerting orders over 120 days name a different rep than
+the commission-class mapping).
+
+Changing the reference is Step 4 of `Docs\Salesrep-Alert-Routing-Plan-2026-10-26.md` and is **deliberately a
+separate workstream**: re-point the view at `asi_table_customer_comclass_salesrep` keyed on
+`inv_mast.commission_class_id` (**not** `oe_line.item_commission_class_id`, which is blank). Gated on Evan (no
+reply since 10/8), and the `asi_` table must first be checked for the **1090** (unassigned) and **38888**
+(conflicting) sentinels that `kb_fn_get_salesrep` returns.
