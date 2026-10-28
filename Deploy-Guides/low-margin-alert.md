@@ -1099,3 +1099,57 @@ separate workstream**: re-point the view at `asi_table_customer_comclass_salesre
 `inv_mast.commission_class_id` (**not** `oe_line.item_commission_class_id`, which is blank). Gated on Evan (no
 reply since 10/8), and the `asi_` table must first be checked for the **1090** (unassigned) and **38888**
 (conflicting) sentinels that `kb_fn_get_salesrep` returns.
+
+## 2026-10-28 — Evan #3 (Pricing Review) deployed to Prod DARK; Play split proven; rep-routing sized
+
+**Play proof.** Test order **6062581** (All Tile, Inc., `ARC49630` @ loc 100, 25 CT, sell $1.95 vs MAC $1.73 / Std $1.98 /
+Supplier $1.69) fired **only** the Pricing Review alert (110) - 11.32% off MAC, -1.54% off Standard, `Supplier Cost: $1.69`
+rendered, mgoldyn-only. A whole-mailbox search found no Team (104) email for the same order, so the split works both ways.
+Scripts used to find it: `Check-Play-Alert-State-Before-Test.sql`, `Check-Play-Alert-110-Test-Candidates.sql`.
+
+**Prod, built from Prod's own live view (not Play's - script 06 stays out). All verified from SSMS output.**
+
+| step | file | result |
+|---|---|---|
+| export | `Export-Prod-LowMargin-State.ps1` -> `prod-export-2026-10-28\` | live view text, alerts 104-107, tokens, sequences |
+| 1 | `16-18-add-supplier-cost-and-route-pricing-PROD.sql` | 3 view columns + 2 LEFT JOINs; diff vs Prod = 40 added, 1 changed (header); verify all YES, `hardening_leaked` NO |
+| 2 | `17-register-supplier-cost-and-route-tokens-PROD.sql` | tokens **747 / 748 / 749** (same as Play), linked; seq_token 749 = max, seq_axt 1647 = max |
+| 3 | `19-create-pricing-review-alert-PROD-INACTIVE.sql` | alert **108**, message **111**, recipients Alex Sivongsay + Erik Bullock (To), **INACTIVE 705**; 104 untouched |
+| 4 | `20-populate-filter-grids-PROD.sql` | alert 108 grid = 104's 10 rows + `route_pricing_only = Y`; seq 291 = max |
+| 5 | `21-go-live-pricing-review-PROD.sql` | **NOT RUN** - the only step that changes who gets email |
+
+Rollback for step 1: `ROLLBACK-16-18-p21_view_alert_oe_OrderEntry-PROD-BEFORE-2026-10-28.sql`. Steps 2-4 and 5 carry commented rollbacks.
+
+**Differences from the Play scripts, on purpose.** Play's script 19 appended `route_pricing_only = 'N'` to 104 in the same
+transaction; on Prod that would send ~26% of 104's orders to nobody while the new alert is inactive, so the 104 exclusion,
+104's grid row and the activation moved into **21**, one transaction (and it also resets the new alert's
+`next_execution_start_point` to 104's so it cannot replay the gap). Prod's 104 footer has **no `(Sent from ...)` line** (Play's
+does) - script 19 first aborted on that guard, nothing written, then was fixed.
+
+**Go-live (21) - open.** Draft to Evan in Outlook Drafts (unsent): Pricing Review go-live + the mixed-order caveat
+(~186 orders / 120d, 3.6%, get **two** emails because the alert is per line) + the rep-routing question. Run 21 only after he
+answers, preferably in the morning so the first alerts can be watched. Expect: 104 clause ends `AND route_pricing_only = 'N'`,
+108 `ACTIVE`, same `next_execution_start_point`, grid 11 rows each.
+
+### Wrong sales rep on the alert - sized, not built
+
+`primary_salesrep = 'Y'` is not product-aware. DW (`asdwdb01`, last night's restore) checks: **no duplicate active rows** per
+customer+class (plain LEFT JOIN is safe), sentinel 1090 = 1 active row / 38888 = 0, and **many mapped reps have no email** -
+mostly house accounts (rep 7913 = 88,570 rows) - so the rule must be *use the mapped rep only if it has a usable email,
+else keep the primary*. `Measure-Comclass-Rep-Impact-DW.sql`: loose scope **1,472 of 4,553** alerting orders (32%) would go to a
+different, usable rep; strict scope 313 of 689 (45%); 220 / 11 map to a mailbox-less house rep and stay with the primary.
+Neither scope reproduces the 10/8 figure (7,207, with 1,402 unmapped vs 36 here) - treat as "roughly a third". 108 of the 1,472
+map to a rep still on `@alltileccs.com`, so the Prod domain swap had to come first (done, below). Funnel script:
+`Funnel-Comclass-Rep-Impact-DW.sql`. Build waits for Evan's answer, then Play after the 10/29 refresh.
+
+### Prod domain swap - DONE 2026-10-28
+
+`Sql-Scripts\Alerts\Fix-Salesrep-Email-Domain-Swap.sql` on Prod (`ASP21DB1`/`P21`): 13 contacts, local parts identical, all logins
+`delete_flag = N`; `rows_changed = 13`, `leftover = 0`, committed. Still open from that script: the 4 delete-flagged reps (Craig
+Schrupp, Craig Toth, Nicole Collins, Peter Breunig) and section 5 (re-read through the alert view).
+
+### Tomorrow (Play refresh 10/29)
+
+Re-apply mgoldyn-only recipients on the Play alerts; close the lower-env cash drawers; check `seq_USER` and other counters; rehearse
+16-21 in Play (change `USE P21;` to `USE P21Play;` on a copy first). The refresh removes Play's #3 build - the Prod scripts above
+are the durable copy.

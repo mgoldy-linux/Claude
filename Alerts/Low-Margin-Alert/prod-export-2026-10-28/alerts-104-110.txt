@@ -1,0 +1,34 @@
+
+alert_implementation_uid   : 104
+alert_implementation_name  : Low Margin Alert - Team
+row_status_flag            : 704
+next_execution_start_point : 10/28/2026 2:06:27 PM
+last_maintained_by         : MGOLDYN
+where_clause               : total_amount > 1000 AND customer_id NOT IN (3021352,3023035,3023036) AND corp_address_id <> 1046538 AND taker NOT LIKE '%ESTORE%'  AND product_group_id NOT IN ('OCHARGE','SAMPLES','PAD','SURFACE') AND new_order = 'Y' AND extended_standard_cost > '500' AND low_margin_flag = 'Y' AND job_name NOT LIKE '%CLOSEOUT%' AND job_name NOT LIKE '%E&O%' AND rma_flag <> 'Y'
+message_uid                : 107
+
+alert_implementation_uid   : 105
+alert_implementation_name  : Low Margin Alert - Purchasing Escalation (MAC)
+row_status_flag            : 704
+next_execution_start_point : 10/28/2026 2:06:27 PM
+last_maintained_by         : MGOLDYN
+where_clause               : total_amount > 1000 AND customer_id NOT IN (3021352,3023035,3023036) AND corp_address_id <> 1046538 AND taker NOT LIKE '%ESTORE%'  AND product_group_id NOT IN ('OCHARGE','SAMPLES','PAD','SURFACE') AND new_order = 'Y' AND extended_standard_cost > '500' AND percent_profit_off_mac < 5 AND job_name NOT LIKE '%CLOSEOUT%' AND job_name NOT LIKE '%E&O%' AND rma_flag <> 'Y'
+message_uid                : 108
+
+alert_implementation_uid   : 106
+alert_implementation_name  : Low PAD Margin Alert - Team
+row_status_flag            : 704
+next_execution_start_point : 10/28/2026 10:20:08 AM
+last_maintained_by         : MGOLDYN
+where_clause               : total_amount > 1000 AND customer_id NOT IN (3021352,3023035,3023036) AND corp_address_id <> 1046538 AND taker NOT LIKE '%ESTORE%'  AND product_group_id = 'PAD' AND new_order = 'Y' AND extended_standard_cost > '500' AND (percent_profit_off_mac < -5 OR percent_profit_off_standard_cost < -5) AND job_name NOT LIKE '%CLOSEOUT%' AND job_name NOT LIKE '%E&O%' AND rma_flag <> 'Y'
+message_uid                : 109
+
+alert_implementation_uid   : 107
+alert_implementation_name  : Low PAD Margin Alert - Purchasing Escalation (MAC)
+row_status_flag            : 704
+next_execution_start_point : 10/28/2026 10:20:08 AM
+last_maintained_by         : MGOLDYN
+where_clause               : total_amount > 1000 AND customer_id NOT IN (3021352,3023035,3023036) AND corp_address_id <> 1046538 AND taker NOT LIKE '%ESTORE%'  AND product_group_id = 'PAD' AND new_order = 'Y' AND extended_standard_cost > '500' AND percent_profit_off_mac < -5 AND job_name NOT LIKE '%CLOSEOUT%' AND job_name NOT LIKE '%E&O%' AND rma_flag <> 'Y'
+message_uid                : 110
+
+

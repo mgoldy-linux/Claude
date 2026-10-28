@@ -1,0 +1,6 @@
+
+token_uid name            data_type_cd available_areas
+--------- ----            ------------ ---------------
+      746 <max token_uid>              
+
+

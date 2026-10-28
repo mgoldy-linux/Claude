@@ -1,0 +1,11 @@
+
+name                           current_value
+----                           -------------
+seq_alert_implementation                 107
+seq_alert_implementation_query           280
+seq_alert_message                        110
+seq_alert_recipient                      238
+seq_alert_type_x_token                  1644
+seq_token                                746
+
+
