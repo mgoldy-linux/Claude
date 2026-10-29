@@ -1,3 +1,4 @@
+  - Repeating login failures - 'admin' from 10.0.1.61 to database P21PLAY2 (does not exist on P21Dev), ~11,400/day, running since at least 2026-08-16 (oldest retained log); source host not identified, ticket submitted 2026-10-29   [OPEN]
 ========================================================================
 P21 ENVIRONMENT STATUS - CUSTOMIZATIONS / OPEN ITEMS
 ========================================================================
