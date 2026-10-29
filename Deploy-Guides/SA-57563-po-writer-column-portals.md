@@ -1,6 +1,6 @@
 # Deployment Guide — SA 57563 PO Writer column on purchasing portals
 
-> Status 10/27: LIVE in Prod. 7 portals installed by Mark in Portal Maintenance (checked with test user Island2; Pamela: no additional portals). Old elements kept for rollback; cleanup in 1-2 weeks.
+> Status 10/29: CLOSED. Pamela confirmed it works (phone call); ticket closed. Live in Prod since 10/27. 7 portals installed by Mark in Portal Maintenance (checked with test user Island2; Pamela: no additional portals). Old elements kept for rollback; cleanup in 1-2 weeks.
 
 ## Artifact(s)
 Portal `.srd` retrieve SQL (pasted into InfoMaker by Mark; every file has all notes between the two `-----` lines). All in `Sql-Scripts/Portals Queries/`:
