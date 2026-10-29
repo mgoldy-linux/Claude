@@ -34,3 +34,4 @@
 
 ## Status log
 - 2026-10-29: job renamed `_asi_Nightly_Cancel_Expired_Quotes`; ran clean 8/8 nights (10/22-10/29, 34-64 quotes/night, 1-6 s; first night 8m37s). Owner still AHI\MGOLDYN - Tony to run `EXEC msdb.dbo.sp_update_job @job_name = N'_asi_Nightly_Cancel_Expired_Quotes', @owner_login_name = N'sa';` (request sent via SysAid 10/29). Item Maintenance delete CONFIRMED working by Mark 10/29; owner request sent to Tony via SysAid 10/29.
+- 2026-10-29 (later): Tony changed the job owner to `sa`; verified on Prod (`sysjobs`: owner sa, enabled). Ticket closed. Remaining (optional, not requested): batching + `SET XACT_ABORT ON` in the proc, undo script from `asi_expired_quote_cancel_log`.
