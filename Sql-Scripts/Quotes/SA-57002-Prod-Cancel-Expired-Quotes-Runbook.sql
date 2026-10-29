@@ -62,15 +62,15 @@ GO
 -- F. Nightly job - IT Tech Svcs creates this ONLY AFTER E passes (Mark has no server admin rights)
 --    Ticket says nightly (stage in the nightly processing). Start time = IT's call; pick a slot outside the P21 nightly jobs/backups.
 -- ============================================================
--- EXEC msdb.dbo.sp_add_job @job_name = N'ASI - Nightly Cancel Expired Quotes', @description = N'SA 57002: cancel quotes > 90 days past expiration';
--- EXEC msdb.dbo.sp_add_jobstep @job_name = N'ASI - Nightly Cancel Expired Quotes', @step_name = N'Run',
+-- EXEC msdb.dbo.sp_add_job @job_name = N'_asi_Nightly_Cancel_Expired_Quotes', @description = N'SA 57002: cancel quotes > 90 days past expiration';
+-- EXEC msdb.dbo.sp_add_jobstep @job_name = N'_asi_Nightly_Cancel_Expired_Quotes', @step_name = N'Run',
 --      @subsystem = N'TSQL', @database_name = N'P21',
 --      @command = N'EXEC dbo.asi_proc_cancel_expired_quotes @DaysAfterExpiration = 90, @Preview = 0;';
--- EXEC msdb.dbo.sp_add_jobschedule @job_name = N'ASI - Nightly Cancel Expired Quotes', @name = N'Nightly',
+-- EXEC msdb.dbo.sp_add_jobschedule @job_name = N'_asi_Nightly_Cancel_Expired_Quotes', @name = N'Nightly',
 --      @freq_type = 4, @freq_interval = 1, @active_start_time = 33000;   -- daily 03:30 (Prod jobs checked 10/21: 1:00-3:05 busy with
 --                                                                        -- audit_trail archive, index/integrity, backups, _asi_Nightly_Procedures 3:05; 4:00 jobs next)
 -- Owner: sa (like the other nightly jobs). Optional: @owner_login_name = N'sa' on sp_add_job.
--- EXEC msdb.dbo.sp_add_jobserver @job_name = N'ASI - Nightly Cancel Expired Quotes';
+-- EXEC msdb.dbo.sp_add_jobserver @job_name = N'_asi_Nightly_Cancel_Expired_Quotes';
 
 -- ============================================================
 -- G. Backout

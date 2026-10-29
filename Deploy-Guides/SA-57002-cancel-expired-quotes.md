@@ -5,7 +5,7 @@
 ## Artifact(s)
 - `dbo.asi_proc_cancel_expired_quotes` + log table `dbo.asi_expired_quote_cancel_log` — script `Sql-Scripts/Quotes/SA-56290-Complete-Expired-Quotes.sql` (STEP 2)
 - Prod runbook: `Sql-Scripts/Quotes/SA-57002-Prod-Cancel-Expired-Quotes-Runbook.sql`
-- Agent job `ASI - Nightly Cancel Expired Quotes`
+- Agent job `_asi_Nightly_Cancel_Expired_Quotes`
 - Ticket: SA 57002 (change), SA 56290 (origin)
 
 ## Target environments
@@ -31,3 +31,6 @@
 
 ## Rollback
 - Disable (don't delete) the job. Cancelled quotes are in the log table (order_no): clear cancel/complete flags on oe_hdr/oe_line/quote_hdr/quote_line and set a new expiration date. NO undo script exists yet. Single quotes: reopen in Order Entry with a new expiration date.
+
+## Status log
+- 2026-10-29: job renamed `_asi_Nightly_Cancel_Expired_Quotes`; ran clean 8/8 nights (10/22-10/29, 34-64 quotes/night, 1-6 s; first night 8m37s). Owner still AHI\MGOLDYN - Tony to run `EXEC msdb.dbo.sp_update_job @job_name = N'_asi_Nightly_Cancel_Expired_Quotes', @owner_login_name = N'sa';` (request drafted, unsent). Item Maintenance delete check still not confirmed.
