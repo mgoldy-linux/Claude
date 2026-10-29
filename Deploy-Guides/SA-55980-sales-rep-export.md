@@ -6,6 +6,9 @@
 >
 > **Facts learned 10/9:** Serv-U 15.5.4.108 accepts RSA/ECDSA, not ed25519 -> RSA 4096. The `tneuman` account requires key AND password (unusable unattended); `SalesRepExport` is key-only. sftp options go before user@host; `-i` takes the next word as its path. The 10/2 Play-Dev export was left in `/Dev/SalesRepImport/` by the test put - delete it and check Oro Dev did not ingest it.
 
+> **Update 2026-10-29 (waiting on Matt):** proc now ignores house/placeholder rep ids even when a login carries the id (c99059b) - re-run `CREATE OR ALTER` on Play/Training/Dev/BRR before the next run (version check: definition contains the `House%` exclusion in the `#asg` insert). Lower envs (Play-Dev/Sandbox/Training-Stage) ignore stale `delete_flag` by default; Prod never does. CSV: unquoted, no BOM, no cap. Play-only data scripts (not part of the Prod deploy): `Play-Clear-snolan-salesrep-id-1049.sql`, `Play-Null-users_ud-salesrep_id-for-LEFT-users.sql` (backup table `asi_bak_SA55980_users_ud_salesrep_id`; a Play refresh undoes both). Read-only: `Compare-RepContacts-vs-users_ud.sql`, `Check-Customer-Rep-Alignment.sql`. **Prod go-live additions:** run the Compare script in the DW; check Prod logins on house ids and LEFT logins with `delete_flag='N'`; Prod rollback = drop the proc, nothing else is touched. Still NOT in Prod.
+>
+
 ## Artifact(s)
 - `SQL-Schema\CREATE-OR-ALTER-PROC-asi_proc_sales_rep_export.sql` - stored proc (2 result sets: snapshot, exceptions; params `@IgnoreDeleteFlag` test-only, `@ResultSet` for testing). Includes `GRANT EXECUTE` to `p21_application_role`, `PxxiUser`.
 - `C:\PowerShell-Scripts\Export-SQL\Export-SalesRepSftp.ps1` - ONE script, PS 5.1, `-Instance Play-Dev|Play-Sandbox|Training-Stage|Prod-Prod|All`.

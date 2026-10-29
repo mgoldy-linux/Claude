@@ -15,7 +15,7 @@
 --   Prod truth: use the data warehouse (asdwdb01 / P21 = last night's Prod restore) - read-only.
 -- =============================================================================
 SET NOCOUNT ON
-DECLARE @cust DECIMAL(19,0) = 1006570
+DECLARE @cust DECIMAL(19,0) = 1000735 --1006570
 
 PRINT '--- 1. The customer ---'
 SELECT customer_id, customer_name, delete_flag FROM dbo.customer WHERE customer_id = @cust
