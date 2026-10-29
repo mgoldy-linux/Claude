@@ -12,7 +12,9 @@ SET NOCOUNT ON
 SET XACT_ABORT ON
 
 IF DB_NAME() <> 'P21Play'
-    THROW 50001, 'Wrong database - this script is for P21Play only.', 1
+BEGIN
+    ;THROW 50001, 'Wrong database - this script is for P21Play only.', 1
+END
 
 PRINT '--- BEFORE: every login carrying rep id 1049, plus snolan ---'
 SELECT ud.id AS login_id, ud.salesrep_id, u.delete_flag
@@ -26,7 +28,7 @@ BEGIN TRAN
     UPDATE dbo.users_ud SET salesrep_id = NULL WHERE id = 'snolan' AND salesrep_id = '1049'
     IF @@ROWCOUNT > 1
     BEGIN
-        ROLLBACK TRAN
+        ROLLBACK TRAN;
         THROW 50002, 'More than one row would change - rolled back.', 1
     END
 COMMIT TRAN
