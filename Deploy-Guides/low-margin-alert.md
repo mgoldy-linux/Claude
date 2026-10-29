@@ -1153,3 +1153,12 @@ Schrupp, Craig Toth, Nicole Collins, Peter Breunig) and section 5 (re-read throu
 Re-apply mgoldyn-only recipients on the Play alerts; close the lower-env cash drawers; check `seq_USER` and other counters; rehearse
 16-21 in Play (change `USE P21;` to `USE P21Play;` on a copy first). The refresh removes Play's #3 build - the Prod scripts above
 are the durable copy.
+
+## 2026-10-29 - filter tokens need bit 32 (Alert Maintenance error 7064)
+
+After the P21Play refresh the SQL-built Low Margin alerts could not be opened or saved in Alert Maintenance (message 7064, `of_getalertimplementationwhereclause`). Cause, proven with an Extended Events trace: the client only resolves Filter-grid rows whose token has the filter bit (32) in `token.available_areas`. Token 126 (`job_name`) was 27 (no bit 32) and alerts 104-108 carry CLOSEOUT / E&O `job_name` rows. Alerts without such a row (e.g. Test Verify Alerts) opened fine. The alerts still fired - only the client was affected.
+
+- **Play:** token 126 set to 59 on 2026-10-29; Mark rebuilt/saved 104-108; the where clauses held; 105 and 108 test orders fired.
+- **Prod:** confirmed broken by `Check-Alert-Filter-Tokens-Bit32-ReadOnly.sql` (Q1 = 27, Q2 = 10 rows: 104-107 active, 108 inactive). Fixed by Mark the same day with `Fix-Token-126-Filter-Bit-PROD.sql` (27 -> 59); re-check: Q1 = 59, Q2 = 0 rows. Not yet confirmed by opening a Prod alert in the client.
+- **Going forward:** scripts `20-populate-filter-grids-PLAY/PROD.sql` and `21-go-live-pricing-review-PROD.sql` now carry a `@bad32` gate before their COMMIT: if any Filter-grid token on 104 or the Pricing Review alert lacks bit 32, the transaction rolls back with a pointer to the check script. Any new script that writes Filter-grid rows should add the same gate (copy it from script 21), and `_TEMPLATE.md` now lists the check.
+- **Do not save Prod 108 in the client:** it is dark on purpose until script 21. In Play a client save re-activated every recipient (38 rows, live SMTP).

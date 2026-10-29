@@ -84,6 +84,19 @@ BEGIN TRY
          'Y', GETDATE(), GETDATE(), 'MGOLDYN', 704, 'Y');
   DECLARE @b int = @@ROWCOUNT;
 
+  -- GATE (added 2026-10-29): every Filter-grid token on the alert(s) touched here must carry the filter bit (32) in
+  -- token.available_areas, or the Alert Maintenance client cannot open/save the alert (error 7064). Found with token 126
+  -- (job_name = 27) on Play and Prod. See Sql-Scripts\Alerts\Check-Alert-Filter-Tokens-Bit32-ReadOnly.sql.
+  DECLARE @bad32 int = (SELECT COUNT(*) FROM dbo.Alert_implementation_query q
+        JOIN dbo.alert_implementation ai ON ai.alert_implementation_uid = q.alert_implementation_uid
+        WHERE q.row_status_flag = 704 AND q.alert_implementation_uid IN (104, @new)
+          AND NOT EXISTS (SELECT 1 FROM dbo.alert_type_x_token x
+                          JOIN dbo.token tk ON tk.token_uid = x.token_uid
+                          WHERE x.alert_type_uid = ai.alert_type_uid AND x.token_uid = q.column_id
+                            AND ((tk.available_areas / 32) % 2) > 0));
+  IF @bad32 > 0
+    RAISERROR('Filter-grid token(s) without the filter bit (32): the client would throw 7064. Run Check-Alert-Filter-Tokens-Bit32-ReadOnly.sql and fix the token first (e.g. token 126 job_name).', 16, 1);
+
   IF @a = @expect AND @b = 1
     BEGIN COMMIT; PRINT 'COMMITTED - ' + CAST(@a AS varchar(5)) + ' cloned + route(Y) on the new alert.'; END
   ELSE
