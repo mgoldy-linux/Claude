@@ -43,6 +43,9 @@ FROM (
     JOIN dbo.users_ud AS ud ON ud.salesrep_id = a.salesrep_id AND a.salesrep_id <> ''
     JOIN dbo.users    AS u  ON u.id = ud.id AND (u.delete_flag = 'N' OR @ign = 1)
     WHERE a.row_status_flag = 704
+      AND NOT EXISTS (SELECT 1 FROM dbo.contacts AS hc          -- house / placeholder rep ids are never exported (10/29)
+                      WHERE hc.id = a.salesrep_id
+                        AND (hc.last_name LIKE 'House%' OR hc.last_name = 'Rep' OR hc.first_name LIKE '( Unassigned%'))
       AND EXISTS (SELECT 1
                   FROM dbo.contacts AS c
                   JOIN dbo.contact_role AS r ON r.contact_role_uid = c.contact_role_uid

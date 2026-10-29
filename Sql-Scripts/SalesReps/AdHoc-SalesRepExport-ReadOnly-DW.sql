@@ -41,6 +41,14 @@ DECLARE @IgnoreDeleteFlag BIT = 0,        -- 0 = Prod behaviour (deleted logins 
       ON a.customer_id = cu.customer_id
     WHERE a.row_status_flag = 704
       AND a.salesrep_id <> ''
+      -- House / placeholder rep ids are NOT sales reps and never go to Oro (Matt 10/2, ORO_INT09 "House ... assignments are not
+      -- included"). Dropped here, BEFORE the login lookup, so a login that happens to carry such an id in users_ud.salesrep_id
+      -- (customer 1006570: rep 1042 = house account, login snolan - 10/29) is not exported either.
+      AND NOT EXISTS (SELECT 1 FROM dbo.contacts AS hc
+                      WHERE hc.id = a.salesrep_id
+                        AND (hc.last_name LIKE 'House%'               -- All Surfaces House *, Walcro House ###
+                          OR hc.last_name = 'Rep'                     -- IMC Rep, Vendor Rep
+                          OR hc.first_name LIKE '( Unassigned%'))     -- ( Unassigned )
 
     -- 3. Resolve salesrep_id -> eligible user id (deduped per customer + user)
     CREATE TABLE #usr (customer_id DECIMAL(19,0) NOT NULL, user_id VARCHAR(30) NOT NULL,
