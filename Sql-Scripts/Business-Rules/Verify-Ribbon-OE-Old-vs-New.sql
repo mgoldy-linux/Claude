@@ -23,13 +23,13 @@ UNION SELECT name FROM address WHERE id = 3000354                               
 UNION SELECT TOP (25) name FROM address WHERE ISNULL(carrier_flag,'N') <> 'Y' AND name IS NOT NULL;   -- non-carriers
 
 ;WITH old AS (
-    SELECT n.name, f.cutoff_time, f.cutoff_color
+    SELECT n.name, CASE WHEN f.cutoff_time IN ('n/a','missing') THEN 'NONE' ELSE f.cutoff_time END AS cutoff_time, f.cutoff_color   -- new rule shows NONE (user request 10/30) where the old text was n/a / missing
     FROM @names n CROSS APPLY dbo.kb_fnt_carrier_cutoff_color(n.name) f
 ),
 new AS (
     SELECT n.name,
            CASE WHEN x.is_chi = 1      THEN ''
-                WHEN x.cnt IS NULL     THEN 'missing'
+                WHEN x.cnt IS NULL     THEN 'NONE'
                 WHEN x.cnt > 1         THEN 'twins'
                 ELSE x.ct END                                   AS cutoff_time,
            CASE WHEN x.is_chi = 1      THEN 'BEBBBB'
@@ -43,7 +43,7 @@ new AS (
         FROM (SELECT 1 AS one) o
         LEFT JOIN (
             SELECT COUNT(*) OVER () AS cnt,
-                   ISNULL(LOWER(REPLACE(CONVERT(VARCHAR(15), TRY_CAST(u.cutoff AS TIME), 100), ':00', '')), 'n/a') AS ct,
+                   CASE WHEN ISNULL(u.cutoff, '') = '' OR TRY_CONVERT(DATETIME, u.cutoff) IS NULL THEN 'NONE' ELSE LOWER(REPLACE(CONVERT(VARCHAR(15), TRY_CAST(u.cutoff AS TIME), 100), ':00', '')) END AS ct,
                    CASE WHEN ISNULL(u.cutoff, '') = '' OR TRY_CONVERT(DATETIME, u.cutoff) IS NULL THEN 'BEBBBB'
                         ELSE CASE
                                WHEN FLOOR(CAST(GETDATE() AS FLOAT)) + CAST(TRY_CONVERT(DATETIME, u.cutoff) AS FLOAT) - CAST(GETDATE() AS FLOAT) < 0            THEN '3c3b3b'

@@ -27,7 +27,7 @@
 //                Proven identical (3,012 rows, EXCEPT both ways): Sql-Scripts\Business-Rules\Verify-Ribbon-OE-Old-vs-New.sql
 //   - CUTOFF   : kb_fnt_carrier_cutoff_color (multi-statement TVF: 3 scans of the address view per call) -> ONE seek-able SELECT.
 //                Proven identical (150 carrier names). CHANGED: a cutoff that is not a valid time (Nashville '1300', Reliable '1700')
-//                used to throw "out-of-range datetime" -> tile "n/a" + error message; now a gray "n/a" with no error (TRY_CONVERT).
+//                used to throw "out-of-range datetime" -> tile "n/a" + error message; now a gray "NONE" with no error (TRY_CONVERT).
 //   - TOTAL    : kb_fn_number_shorten(@amt,1) round trip to SQL -> RibbonOeFormat.Dollars() in C# (same bln/mln/k text, same cents under $100).
 //   - PAYIBFS  : kb_fnt_br_oe_rm_paysibfs (NOT IN (SELECT ship_to_id FROM ship_to) scan every call) -> one LEFT JOIN seek.
 //                Proven identical (3,503 ids). Still fed the order's customer_id, exactly as kb_OrderRM_PayIBFS did (see note on the rule).
@@ -199,14 +199,15 @@ namespace asi_ribbon_oe
     // One query replaces kb_fnt_carrier_cutoff_color. Returns exactly one row:
     //   is_chi  1 when the carrier is the hard-coded Chicagoland LTL address (id 3000354) -> blank tile
     //   cnt     active carriers with that name (NULL = none, > 1 = two carriers share the name)
-    //   ct/color  cut off time text and its colour, from address_ud.cutoff ('HH:MM'); an unreadable cutoff -> n/a, gray
+    //   ct/color  cut off time text and its colour, from address_ud.cutoff ('HH:MM'); a blank or unreadable cutoff -> NONE, gray
     private const string CutoffSql =
       @"SELECT CASE WHEN @carrier = (SELECT name FROM address WHERE id = 3000354) THEN 1 ELSE 0 END AS is_chi,
                c.cnt, c.ct, c.color
         FROM (SELECT 1 AS one) o
         LEFT JOIN (
           SELECT COUNT(*) OVER () AS cnt,
-                 ISNULL(LOWER(REPLACE(CONVERT(VARCHAR(15), TRY_CAST(u.cutoff AS TIME), 100), ':00', '')), 'n/a') AS ct,
+                 CASE WHEN ISNULL(u.cutoff, '') = '' OR TRY_CONVERT(DATETIME, u.cutoff) IS NULL THEN 'NONE'
+                      ELSE LOWER(REPLACE(CONVERT(VARCHAR(15), TRY_CAST(u.cutoff AS TIME), 100), ':00', '')) END AS ct,
                  CASE WHEN ISNULL(u.cutoff, '') = '' OR TRY_CONVERT(DATETIME, u.cutoff) IS NULL THEN 'BEBBBB'
                       ELSE CASE
                              WHEN FLOOR(CAST(GETDATE() AS FLOAT)) + CAST(TRY_CONVERT(DATETIME, u.cutoff) AS FLOAT) - CAST(GETDATE() AS FLOAT) < 0            THEN '3c3b3b'
@@ -246,7 +247,7 @@ namespace asi_ribbon_oe
             int  carrierCount  = reader.IsDBNull(reader.GetOrdinal("cnt")) ? 0 : Convert.ToInt32(reader["cnt"]);
 
             if (isChicagoland)       { cutoffTime = "";        cutoffColor = "BEBBBB"; }
-            else if (carrierCount == 0) { cutoffTime = "missing"; cutoffColor = "BEBBBB"; }  // not an active carrier
+            else if (carrierCount == 0) { cutoffTime = "NONE";    cutoffColor = "BEBBBB"; }  // not an active carrier
             else if (carrierCount > 1)  { cutoffTime = "twins";   cutoffColor = "FF00FF"; }  // two carriers share the name
             else
             {

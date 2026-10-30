@@ -25,7 +25,7 @@ Rows 4 (Location) and 15 (Sale Day) use no rule. Row 15 and the old row 4 are in
 - Subtotal formatter (C# port of `kb_fn_number_shorten`): 52 edge values (cents under $100, every threshold, negatives), **0 differences**
 
 ## Deliberate behavior differences (everything else identical)
-1. **Cut Off Time, bad cutoff data:** carriers Nashville (`1300`) and Reliable (`1700`) have `address_ud.cutoff` without a colon. Old function threw "out-of-range datetime" -> tile `n/a` + an error message. New shows a gray `n/a`, no error. **Data fix recommended:** `13:00` / `17:00` (also Walcro Cedar Rapids `1500`, inactive).
+1. **Cut Off Time, bad cutoff data:** carriers Nashville (`1300`) and Reliable (`1700`) have `address_ud.cutoff` without a colon. Old function threw "out-of-range datetime" -> tile blank (the rule failed). New shows a gray `NONE`, no error (10/30, Mark's request: show `NONE` whenever there is no usable cutoff - blank, unreadable, or no active carrier by that name). Chicagoland LTL (3000354) stays blank. **Data fix recommended:** `13:00` / `17:00` (also Walcro Cedar Rapids `1500`, inactive).
 2. **Errors:** no more `kb_table_br_error_log` inserts; failures go to P21 `business_rule_log` (needs Alt-T at login to appear - same as the customer ribbon).
 3. **Null-safe fields:** a blank field no longer throws NullReferenceException.
 4. **Message text:** "contact Karen" -> "contact the Bus App Team".
