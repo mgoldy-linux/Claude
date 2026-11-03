@@ -1,5 +1,161 @@
 # Deployment Guide — Order Ack email subject: add customer PO (SA 54321)
 
+## 2026-11-02 — rule rewritten to v1.1.0.0 (PO + Job, five rules); document reviewed and revised to v1.3; BRR registration is WRONG
+
+**State of play:** the source is now v1.1.0.0 and Mark built and copied
+**`asi_oe_order_ack_email_subject.dll` v1.1.0.1 (11/2 10:16, 18 KB)** to
+`\\ASP21FS1.ahi.local\BusinessRules\BusinessRulesDLL\`. Verified by its string
+literals: it contains `| Job`, `Rule 5`, `unsuitable wording`, `word break`,
+`job_name`, `location_id` and **not** `| Sidemark`. So the share holds the
+current build. **It has not been correctly registered and has not been
+demonstrated.** Prod and Play are untouched — both still hold the PO-only build.
+
+### What the rule now does (v1.1.0.0)
+
+The document's five rules, in the document's stated order, plus one rule the
+document did not have. Constants at the top of the source:
+
+| Constant | Value |
+|---|---|
+| `PoLabel` | `\| PO ` |
+| `SidemarkLabel` | `\| Job ` (was `\| Sidemark `) |
+| `MinPoLen` | 3 |
+| `MinSidemarkLen` | 3 |
+| `ExcludedLocationId` | `281` |
+| `SubjectCap` | 60 |
+
+Decision order in `ProcessEmailInfo`: validate the row and `subject` column →
+`IsOrderAckEmail()` gate → order number present → one seek returning
+`po_no, job_name, location_id` → **Rule 5** location 281 (beats a typed
+subject) → **Rule 1** sender typed anything → **Rule 2** PO, collapsed
+whitespace, dropped if under 3 characters (and then nothing at all is added) →
+**Rule 3** Sidemark: empty / under 3 / unsuitable wording / truncate at a word
+break inside `budget = cap - len(subject) - 1 - len(label)`, dropped if what
+fits is under 3 characters → write `row["subject"]`, logging `(len/cap chars)`.
+
+`location_id` is read with `Convert.ToString(obj)`, **never a cast**, and is
+**always logged** — because whether `oe_hdr.location_id` is the document's
+"source location" is still unconfirmed. The first BRR send answers it.
+
+Deliberately **not** done: no content filter on the PO, and no PO truncation.
+The measurement says PO truncation can never fire — zero of 216,912 acks in 2026
+had a PO long enough.
+
+### The `Job` label, measured not guessed
+
+Mark asked for a shorter label than `Sidemark`. Replayed the v1.1.0.0 logic over
+all 216,912 acks emailed in 2026:
+
+| Label | Chars | Truncated | Dropped | Affected |
+|---|---|---|---|---|
+| `\| Sidemark ` | 11 | 1,604 | 131 | 1.29% |
+| `\| Job Name ` | 11 | 1,604 | 131 | 1.29% |
+| `\| Job ` | 6 | 745 | 48 | **0.59%** |
+| `\| SM ` | 5 | 706 | 44 | 0.56% |
+| no label | 2 | 437 | 30 | 0.35% |
+
+`| Job ` chosen: halves the damage and stays a real word. Same run: 33.2% of
+senders type their own subject (Rule 1 fires on a third of all sends); 5,520
+orders have no PO; **2,138 have a PO of one or two characters** — the population
+the new minimum removes; Sidemark reaches the fit test 134,209 times, median 9
+chars, p90 20, max 40.
+
+### BRR registration audit (11/2 08:51, read-only) — three things to fix
+
+Run `Sql-Scripts\Business-Rules\Audit-OrderAck-Email-Rule-Registrations.sql`.
+It was broken and is now fixed: it referenced `run_for_all_users_flag`, which
+**does not exist** (the column is **`run_for_all_flag`**), and because the script
+is **one batch** that returned *nothing at all* rather than an error — it read
+as "no rules registered". It now prints `business_rule`'s real columns from
+`sys.columns` first (section 0) and gives an explicit verdict (section 1b).
+
+What it found:
+
+- **No refresh since 9/15.** uid 163 (`asi_email_context_flag`, created 9/04)
+  and uid 165 (`asi_oe_order_ack_email_subject`, 9/15) both survive, both
+  `row_status_flag` 704, multirow `Y`, zero rows in `business_rule_x_users` /
+  `business_rule_x_roles`. The three-layer post-refresh rebuild below is **not**
+  needed this time.
+- **`asi_oe_email_close_diag` has no `business_rule` row at all.** This is why
+  Mark saw no marketing message in the test email. Its log shows it firing fine
+  9/15 at 10:12/10:16 (v1.0.0.8) and absent from the 16:49 send — deleted after
+  the morning tests, never rebuilt. The DLL on the share is still v1.0.0.8
+  (8/26) and its string literals carry Matt's approved ASAP text verbatim and
+  reference `memo` with no `subject`, so it only needs **re-registering**.
+- **uid 165's Field Selector is wrong**: `cb_ok`, `subject`, **`from_company`**
+  — `company_id` is missing. The code reads `company_id` to scope the order
+  lookup, guarded by `Columns.Contains`, so it silently falls back to an
+  unscoped lookup and logs "(no company filter)". Not visibly broken, which is
+  how it survived.
+- **uid 163 is Asynchronous (3423)** while the subject rule is Synchronous
+  (3424). Play has 163 Synchronous. Latent race — a stale flag row presents as
+  "the rule added nothing".
+
+### Pre-demo checklist for BRR
+
+1. **Fix uid 165's Field Selector**: deselect `from_company`, select
+   `company_id`, keep `cb_ok` (Selected + Triggers Rule) and `subject`.
+2. **Set uid 163 to Synchronous.**
+3. **Register `asi_oe_email_close_diag`**: On-Demand, window `w_email_response`,
+   trigger `cb_ok`, **Multi-Row = YES (not editable after creation — get it
+   right first time)**, Synchronous, DLL v1.0.0.8. Field Selector exactly
+   `Buttons > cb_ok` (Selected + Triggers Rule) and `d_dw_email_info > memo`.
+   **Never `subject`** — that is the other rule's field.
+4. **Re-run `Create-asi-email-context-flag.sql` against BRR** (idempotent
+   `document_nos` check). **Still never run it against Prod** — until it is, the
+   column is lost on every BRR refresh.
+5. **Restart the P21 client.** AppDomain caching, proven again here: the share
+   held `asi_email_context_flag.dll` 1.0.0.3 (9/15 11:56) but the 9/15 16:49
+   fire logged **1.0.0.2**. Bump `AssemblyVersion` *and* restart.
+6. **Pick demo orders** with `Sql-Scripts\Business-Rules\Find-SA54321-Demo-Orders.sql`
+   — one per rule, with the predicted subject segment. It now requires an
+   `ORDER ACKNOWLEDGEMENT` row in `email_log`, which excludes quotes
+   (`QUOTATION`) and RMA acks by construction; order **6003925**, which Mark hit
+   live in the meeting, is a **quote** and is now filtered out. Section 9b
+   explains for any named order why it is in or out. `@RequireAckEmailed = 0` is
+   the escape hatch if BRR's `email_log` is staler than its `oe_hdr`.
+7. **Read the first send's log for the `location_id` value** and confirm whether
+   it is the document's "source location" before Rule 5 is trusted.
+
+`business_rule_log` only populates when the tester logs in with **Alt-T** — an
+empty log is not evidence the rule did not run. Use the plan cache instead.
+
+### Document now at v1.3 (reviewed 11/2, 6:30 PM — Jossy Vadakkel, Chad Skelton)
+
+`Docs\SA-54321-Order-Ack-Subject-Requirements-v1.0.docx`, backups
+`.bak-20261102` (v1.1) and `.bak-20261102-v12` (v1.2). The Teams transcript is
+at `OneDrive\Documents\SysAid\Review Order Acknowledgment Email Subject Line
+Documentation .docx`.
+
+Applied: the **60-character limit** stated in three places, each noting that
+P21's `All Surfaces - Acknowledgement#` prefix is added separately and does not
+count against it; **character counts on the examples**; truncation explained as
+last-whole-word with the Job dropped entirely if not even one word fits, and the
+PO never shortened; **"business rule"** instead of bare "rule" (17 text runs);
+**281 identified as Shag Tools**; the **enhanced-subject example removed from the
+Overview** (which also closes the 10/13 Minnetonka-vs-Serena mismatch); the
+**go-live checklist removed**; **example 5 replaced** with one that really
+truncates (59 of 60) plus two new rows; the **3-character PO minimum documented**
+as Rule 2's safeguard with test case 11; **Jossy's pre-populate idea** added to
+Future Features; **Open Issue 5** recording **Chad's dissent** that a `**`
+placeholder should be shown rather than suppressed (not decided — the rule was
+**not** changed), with his training action and Jossy's SOP action; **Open Issue
+6**, Chad's `ACK#` question for Tina, with the correction that shortening the
+P21 prefix frees no space for the PO or Job.
+
+**Still not true, and a reviewer can see it:** the Status line and Open Issue 1
+still say "not yet built, registered or tested" — Mark's explicit 10/10
+instruction — which now contradicts what he told the reviewers about having
+tested every case. **Needs Mark's call.** Also still open: the unsuitable-wording
+list is not agreed (`Credit Union` false-positives on `credit`); the Play tester
+is unnamed; the web client is untested; test case 5's order 5555124 probably
+cannot demonstrate truncation (the full string is 46 characters against a 60
+budget), so pick a real one from the demo query.
+
+Jossy will check with Tina before the document goes to her, and separately asked
+Mark to start a **running document for Order Acknowledgment report (Crystal)
+changes**, with the ticket numbers each change belongs to.
+
 ## 2026-10-13 - requirements document revised (v1.1); still nothing built
 
 Mark reviewed the 10/10 document and it was revised the same day. Changes: **Rule 5** - orders whose source location is 281 are left alone, checked before the other rules; the results-modelling section was removed; the appendix is now a reviewer-facing **sample of unsuitable words and phrases** (technical reference moved verbatim to `Docs\SA-54321-Technical-Reference.md`); screenshot redacted ("P21 Taker") and resized to the template's 5.5" column; test emails go to internal users only, tester sets the To address to themselves, and the body reads "This is a test email - take no action"; **test case 9 (marketing-message regression) dropped**; **case 10** = test user Island2 with default location 281, email an internal user, verify nothing is added to the subject. Version 1.1, 13 pages.

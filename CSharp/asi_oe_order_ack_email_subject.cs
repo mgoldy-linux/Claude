@@ -196,6 +196,77 @@
 //     metadata only, never read at execute time), but shortened to plain
 //     text with no apostrophe so it stops reappearing in every environment
 //     this DLL lands in next (Play, then Prod).
+//
+// 2026-11-02  v1.1.0.0 -- BUILT TO MATCH THE REQUIREMENTS DOCUMENT
+//   Docs\SA-54321-Order-Ack-Subject-Requirements-v1.0.docx (v1.1, 2026-10-13).
+//   Mark: "I want the business rule to match the design document."
+//   Scope goes from PO-only (v1.0.0.4) back to PO + Sidemark, this time with
+//   the document's safeguards. Mapping, in the document's own decision order:
+//
+//     Rule 5  -> ExcludedLocationId. Checked FIRST, before the sender-typed
+//                check, exactly as the document states ("This check is made
+//                before any of the other rules").
+//     Rule 1  -> any text in the subject box and the rule stands back. This
+//                subsumes the old idempotency check: a subject already
+//                carrying a stamp is non-empty, so Rule 1 catches it.
+//     Rule 2  -> po_no verbatim ("not altered in any way"), apart from the
+//                CR/LF/TAB collapse kept as header-injection hygiene.
+//     Rule 3  -> job_name plus three safeguards: MinSidemarkLen,
+//                UnsuitableWording, and word-break truncation.
+//     Rule 4  -> unchanged: every path returns without writing, the catch in
+//                Execute() swallows everything, RuleResult.Success stays true.
+//
+//   Mark's addition, 2026-11-02, NOT in the document: a PO under 3 characters
+//   is treated as no PO, and because the document's design never stamps a
+//   Sidemark without a PO, nothing at all is added. Kills the real BRR result
+//   "| PO ." (order 6143339, 2026-09-15). Document needs a matching rule.
+//
+//   JUDGEMENTS made here that the document does not settle -- all visible in
+//   business_rule_log, all cheap to change:
+//     * Whitespace-only subject counts as empty for Rule 1. A sender who
+//       typed a space did not write a subject.
+//     * UnsuitableWording matching: a term containing a space or any
+//       non-alphanumeric character matches as a substring; a plain word
+//       matches whole-word only. So "rush" does not fire on "Brushton" and
+//       "per" does not fire on "Hyper Store", while "n/a" and "???" still
+//       match anywhere. Open Issue 2 in the document is the list itself,
+//       which is still a SAMPLE and still not agreed.
+//     * A Sidemark whose FIRST WORD will not fit is dropped entirely rather
+//       than cut mid-word, and anything truncated below MinSidemarkLen is
+//       dropped too.
+//
+//   NOT changed, deliberately: no content filter on po_no (the document says
+//   the PO is the customer reference and is never altered), and no PO
+//   truncation (po_no is varchar(50), "| PO " + 50 = 55 < 60, so it cannot
+//   overrun on its own -- proven over all 216,912 2026 acks).
+//
+//   CONFIRM BEFORE GO-LIVE: ExcludedLocationId reads oe_hdr.location_id. The
+//   document says "the order's source location" and never names the field.
+//   The value read is logged on every fire, so the first BRR test shows it.
+//
+//   LABEL = "| Job ", not "| Sidemark " (Mark, 2026-11-02). Measured by
+//   replaying this exact logic over all 216,912 acknowledgments emailed in
+//   2026, counting how often the Job value has to be shortened or dropped
+//   because it will not fit the 60-character field:
+//
+//     | Sidemark   (11 chars)   1,604 shortened + 131 dropped   1.29%
+//     | Job Name   (11 chars)   1,604 shortened + 131 dropped   1.29%
+//     | Job         (6 chars)     745 shortened +  48 dropped   0.59%
+//     | SM          (5 chars)     706 shortened +  44 dropped   0.56%
+//     | (no label)  (2 chars)     437 shortened +  30 dropped   0.35%
+//
+//   "| Job " halves it. "| SM " buys only 44 more orders a year and costs a
+//   customer the ability to tell what the value is; no label at all makes a
+//   numeric job name indistinguishable from a second PO, which defeats the
+//   searchability the feature exists for. Median Job value is 9 chars
+//   (mean 10.7, p90 20, max 40 = the oe_hdr.job_name limit), so the label
+//   only matters in the tail -- the stronger argument is plain language.
+//
+//   Same run, for the record: of the orders where the rule would otherwise
+//   act, 5,520 have NO PO and 2,138 have a PO of 1-2 characters (the
+//   population Mark's minimum removes -- these used to ship "| PO ."), and
+//   ZERO orders had a PO too long for the field, re-confirming that
+//   truncating the PO at 50 would be a no-op.
 // ============================================================
 
 using P21.Extensions.BusinessRule;
@@ -214,9 +285,66 @@ namespace asi_OeOrderAckEmailSubject
         // FALSE = actually set row["subject"]. Flip only after OPEN ITEMS 1-2.
         private const bool ReadOnlyProbe = false;
 
-        // Assembled as  label + value  ->  "| PO 12345", prepended to the
-        // rep's own text.
+        // Assembled as  label + value  ->  "| PO 12345 | Job Serena
+        // Residence", matching the document's Examples table exactly.
+        //
+        // The customer-facing label is "Job", not "Sidemark" (Mark,
+        // 2026-11-02). Sidemark is flooring-trade jargon and the field has
+        // never been shown to customers, so there is no familiarity to
+        // preserve; "Job" is plain English and matches oe_hdr.job_name.
+        // It is also 5 characters shorter, which measurably matters -- see
+        // the label comparison in the change log. The document still calls
+        // the FIELD the Sidemark (Job Name); only the label changed.
         private const string PoLabel = "| PO ";
+        private const string SidemarkLabel = "| Job ";
+
+        // Rule 3, safeguard 1 -- "A Sidemark of one or two characters is left
+        // out." Also applied to the PO per Mark 2026-11-02, where it means the
+        // rule adds nothing at all.
+        private const int MinSidemarkLen = 3;
+        private const int MinPoLen = 3;
+
+        // Rule 5 -- orders from this source location are left completely
+        // alone. Read from oe_hdr.location_id; see the CONFIRM note in the
+        // change log. "281" is held as a string because location_id is
+        // varchar in P21 and the comparison is on the value, not a number.
+        private const string ExcludedLocationId = "281";
+
+        // Rule 3, safeguard 2 -- the Appendix list. THIS IS THE DOCUMENT'S
+        // SAMPLE, NOT AN AGREED LIST (Open Issue 2). Reviewers are to add,
+        // remove and change entries; everything here is cheap to edit.
+        //
+        // Matching, per the change-log judgement: a term with a space or any
+        // non-alphanumeric character matches as a substring; a plain word
+        // matches whole-word only. The document itself flags "rush", "credit"
+        // and "test" as appearing in genuine job names -- whole-word matching
+        // narrows that but does not remove it. "Credit Union" still matches.
+        private static readonly string[] UnsuitableWording = new string[]
+        {
+            // Bad language. The document's appendix deliberately does not
+            // reproduce explicit terms and says the real list is kept by
+            // Business Applications -- this is that list, so they go here.
+            // All four below were found in real 2026 job_name values.
+            "damn", "crap", "stupid", "idiot", "jerk",
+            "shit", "fuck", "fucked", "ass",
+
+            // Internal notes about the order.
+            "replacement for", "remake", "redo", "reship",
+            "call before shipping", "do not ship", "dont ship",
+            "see notes", "see note", "per", "rush",
+
+            // Wording that admits a mistake.
+            "wrong account", "wrong material", "wrong item", "wrong address",
+            "entered in error", "our mistake", "duplicate order",
+            "shipping error", "delivery mistake",
+
+            // Credit, returns and payment.
+            "credit", "credit hold", "past due", "collections",
+            "cod only", "return", "rma",
+
+            // Placeholders and testing.
+            "test", "testing", "tbd", "n/a", "none", "unknown", "xxx", "???",
+        };
 
         // Ceiling for THIS field, which is the rep's free-text portion of the
         // subject, not the whole line -- P21 prefixes its own
@@ -287,13 +415,6 @@ namespace asi_OeOrderAckEmailSubject
                 return;
             }
 
-            // Idempotency -- never stamp twice.
-            if (originalSubject.IndexOf(PoLabel, StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                LogRuleInfo("Subject already carries a PO stamp -- skipping. subject='" + originalSubject + "'");
-                return;
-            }
-
             if (string.IsNullOrEmpty(orderNo))
             {
                 LogRuleError("Context flag says Order Ack but carries no usable order number in document_nos -- "
@@ -304,37 +425,101 @@ namespace asi_OeOrderAckEmailSubject
 
             string companyId = t.Columns.Contains("company_id") ? (row["company_id"] as string ?? string.Empty) : string.Empty;
 
-            if (!TryGetOrderPoNo(orderNo, companyId, out string poNo, out string lookupDetails))
+            // One seek, three values. The location has to come back BEFORE any
+            // other decision because Rule 5 outranks all of them.
+            if (!TryGetOrderRefs(orderNo, companyId,
+                    out string poNo, out string sidemark, out string locationId,
+                    out string lookupDetails))
             {
                 LogRuleInfo(lookupDetails + " -- subject left unchanged.");
                 return;
             }
 
-            string poSeg = BuildSegment(PoLabel, poNo);
+            LogRuleInfo("order " + orderNo + " " + lookupDetails);
 
-            if (poSeg.Length == 0)
+            // ---- Rule 5 -- orders from location 281, first and unconditional.
+            if (string.Equals(locationId.Trim(), ExcludedLocationId, StringComparison.OrdinalIgnoreCase))
             {
-                LogRuleInfo("order " + orderNo
-                    + ": po_no is blank. Subject left unchanged.");
+                LogRuleInfo("Rule 5: order " + orderNo + " source location is "
+                    + ExcludedLocationId + " -- subject left unchanged, whether or not the sender typed one.");
                 return;
             }
+
+            // ---- Rule 1 -- the sender's own text always wins.
+            //      Also covers re-sends: a subject already carrying a stamp is
+            //      not empty, so there is no separate idempotency check.
+            if (!string.IsNullOrWhiteSpace(originalSubject))
+            {
+                LogRuleInfo("Rule 1: sender typed a subject -- left completely unchanged. subject='"
+                    + originalSubject + "'");
+                return;
+            }
+
+            // ---- Rule 2 -- the customer PO, verbatim.
+            string poClean = CollapseWhitespace(poNo);
+
+            if (poClean.Length < MinPoLen)
+            {
+                LogRuleInfo("order " + orderNo + ": po_no is '" + poClean + "' ("
+                    + poClean.Length + " chars, minimum " + MinPoLen
+                    + ") -- nothing added. Subject left unchanged.");
+                return;
+            }
+
+            string newSubject = PoLabel + poClean;
 
             int effectiveCap = SubjectCap;
             if (subjectCol.MaxLength > 0 && subjectCol.MaxLength < effectiveCap)
                 effectiveCap = subjectCol.MaxLength;
 
-            // Prepend, so that once P21 puts its own
-            // "All Surfaces - Acknowledgement# <order>" in front at send time the
-            // stamp lands between the order number and the rep's comment.
-            string newSubject = Compose(poSeg, originalSubject);
-
             if (newSubject.Length > effectiveCap)
             {
-                LogRuleInfo("order " + orderNo + ": adding PO would exceed the " + effectiveCap
-                    + "-char cap on this field (rep's text is already " + originalSubject.Length
-                    + " chars). Subject left unchanged.");
+                // Cannot happen with po_no at varchar(50) -- guard, not a path.
+                LogRuleInfo("order " + orderNo + ": the PO alone exceeds the " + effectiveCap
+                    + "-char cap. Subject left unchanged.");
                 return;
             }
+
+            // ---- Rule 3 -- the Sidemark, with its three safeguards.
+            string smClean = CollapseWhitespace(sidemark);
+            string smDecision;
+
+            if (smClean.Length == 0)
+            {
+                smDecision = "no job_name on the order";
+            }
+            else if (smClean.Length < MinSidemarkLen)
+            {
+                smDecision = "too short ('" + smClean + "', " + smClean.Length
+                    + " chars, minimum " + MinSidemarkLen + ")";
+            }
+            else if (IsUnsuitable(smClean, out string matchedTerm))
+            {
+                smDecision = "unsuitable wording (matched '" + matchedTerm + "')";
+            }
+            else
+            {
+                // Budget for the VALUE: what is left after the PO segment, the
+                // joining space and the Sidemark label.
+                int budget = effectiveCap - newSubject.Length - 1 - SidemarkLabel.Length;
+                string smFitted = TruncateAtWordBreak(smClean, budget);
+
+                if (smFitted.Length < MinSidemarkLen)
+                {
+                    smDecision = smClean.Length > budget
+                        ? "will not fit without cutting a word (budget " + budget + " chars)"
+                        : "too short after shortening";
+                }
+                else
+                {
+                    newSubject = newSubject + " " + SidemarkLabel + smFitted;
+                    smDecision = smFitted.Length < smClean.Length
+                        ? "shortened at a word break to '" + smFitted + "'"
+                        : "added in full";
+                }
+            }
+
+            LogRuleInfo("order " + orderNo + " Rule 3 Sidemark: " + smDecision);
 
             if (ReadOnlyProbe)
             {
@@ -345,7 +530,8 @@ namespace asi_OeOrderAckEmailSubject
             {
                 row["subject"] = newSubject;
                 LogRuleInfo("order " + orderNo
-                    + " -- subject '" + originalSubject + "' -> '" + newSubject + "'");
+                    + " -- subject '" + originalSubject + "' -> '" + newSubject
+                    + "' (" + newSubject.Length + "/" + effectiveCap + " chars)");
             }
         }
 
@@ -420,19 +606,25 @@ namespace asi_OeOrderAckEmailSubject
         // SA 54321). company_id from d_dw_email_info is used when present;
         // otherwise the newest oe_hdr row for that order_no is taken, which
         // is correct for a single-company install.
-        private bool TryGetOrderPoNo(string orderNo, string companyId,
-            out string poNo, out string details)
+        // location_id is read for Rule 5 and is ALWAYS logged, so the first
+        // BRR test confirms whether oe_hdr.location_id is the field the
+        // document means by "source location".
+        private bool TryGetOrderRefs(string orderNo, string companyId,
+            out string poNo, out string sidemark, out string locationId,
+            out string details)
         {
             poNo = string.Empty;
+            sidemark = string.Empty;
+            locationId = string.Empty;
 
             bool haveCompany = !string.IsNullOrEmpty(companyId);
 
             // oe_hdr.order_no is varchar in P21 -- pass a string param.
             string sql = haveCompany
-                ? @"SELECT po_no
+                ? @"SELECT po_no, job_name, location_id
                       FROM oe_hdr
                      WHERE order_no = @OrderNo AND company_id = @CompanyId"
-                : @"SELECT TOP (1) po_no
+                : @"SELECT TOP (1) po_no, job_name, location_id
                       FROM oe_hdr
                      WHERE order_no = @OrderNo
                      ORDER BY date_created DESC";
@@ -453,35 +645,110 @@ namespace asi_OeOrderAckEmailSubject
                     }
 
                     poNo = r["po_no"] as string ?? string.Empty;
-                    details = "oe_hdr: po_no='" + poNo + "'";
+                    sidemark = r["job_name"] as string ?? string.Empty;
+
+                    // location_id is numeric in some P21 builds -- never cast.
+                    object loc = r["location_id"];
+                    locationId = loc == null || loc == DBNull.Value
+                        ? string.Empty
+                        : Convert.ToString(loc);
+
+                    details = "oe_hdr: po_no='" + poNo + "' job_name='" + sidemark
+                        + "' location_id='" + locationId + "'"
+                        + (haveCompany ? string.Empty : " (no company filter)");
                     return true;
                 }
             }
         }
 
-        // ---- Subject assembly ---------------------------------------
+        // ---- Rule 3 safeguard 2: unsuitable wording ------------------
 
-        // Prepends the segment to the rep's own text. The delivered subject is
-        // P21's "All Surfaces - Acknowledgement# <order>" + this value, so the
-        // stamp ends up between the order number and the rep's comment.
-        private static string Compose(string segment, string originalSubject)
+        // Compared against the lower-cased Sidemark. A term containing a space
+        // or any non-alphanumeric character is matched as a substring (so
+        // "do not ship", "n/a" and "???" work); a plain word is matched
+        // whole-word only, so "rush" does not fire on "Brushton" and "per"
+        // does not fire on "Hyper Store". The term that fired is returned so
+        // business_rule_log names it -- essential while the list is still a
+        // sample being tuned (Open Issue 2).
+        private static bool IsUnsuitable(string sidemark, out string matchedTerm)
         {
-            return originalSubject.Length == 0 ? segment : segment + " " + originalSubject;
+            matchedTerm = string.Empty;
+
+            string haystack = sidemark.ToLowerInvariant();
+
+            foreach (string term in UnsuitableWording)
+            {
+                if (string.IsNullOrEmpty(term))
+                    continue;
+
+                bool hit = IsPlainWord(term)
+                    ? ContainsWholeWord(haystack, term)
+                    : haystack.IndexOf(term, StringComparison.Ordinal) >= 0;
+
+                if (hit)
+                {
+                    matchedTerm = term;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
-        // ---- Segment building ----------------------------------------
-
-        // Returns "" (nothing added) or e.g. "| PO JS001561". No content
-        // filtering -- po_no goes through verbatim, whatever staff typed.
-        // Only whitespace is collapsed (see CollapseWhitespace); the overall
-        // subject-length cap (SubjectCap, checked by the caller) is the only
-        // other guard.
-        private string BuildSegment(string label, string rawValue)
+        private static bool IsPlainWord(string term)
         {
-            if (string.IsNullOrWhiteSpace(rawValue))
+            foreach (char c in term)
+            {
+                if (!char.IsLetterOrDigit(c))
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool ContainsWholeWord(string haystack, string word)
+        {
+            int from = 0;
+
+            while (from <= haystack.Length - word.Length)
+            {
+                int at = haystack.IndexOf(word, from, StringComparison.Ordinal);
+                if (at < 0)
+                    return false;
+
+                bool leftOk = at == 0 || !char.IsLetterOrDigit(haystack[at - 1]);
+                int after = at + word.Length;
+                bool rightOk = after >= haystack.Length || !char.IsLetterOrDigit(haystack[after]);
+
+                if (leftOk && rightOk)
+                    return true;
+
+                from = at + 1;
+            }
+
+            return false;
+        }
+
+        // ---- Rule 3 safeguard 3: shorten at a word break -------------
+
+        // "shortened at a word break, never part way through a word". Returns
+        // "" when even the first word will not fit, so the caller drops the
+        // Sidemark rather than emitting a fragment.
+        private static string TruncateAtWordBreak(string value, int budget)
+        {
+            if (budget <= 0)
                 return string.Empty;
 
-            return label + CollapseWhitespace(rawValue);
+            if (value.Length <= budget)
+                return value;
+
+            // Last space at or before the budget; searching from budget is
+            // safe because budget < value.Length here.
+            int cut = value.LastIndexOf(' ', budget);
+
+            if (cut <= 0)
+                return string.Empty;   // one long word -- nothing to cut at
+
+            return value.Substring(0, cut).TrimEnd();
         }
 
         private static string CollapseWhitespace(string s)
@@ -564,7 +831,7 @@ namespace asi_OeOrderAckEmailSubject
 
         public override string GetDescription()
         {
-            return "SA 54321: prepends customer PO to the Order Ack email subject (cb_ok).";
+            return "SA 54321: adds customer PO and Sidemark to the Order Ack email subject (cb_ok).";
         }
 
         public override string GetName()
