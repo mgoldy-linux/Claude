@@ -1,0 +1,145 @@
+P21 LOWER ENVIRONMENTS - WHAT A REFRESH-FROM-PROD WIPES, AND WHAT TO REBUILD
+========================================================================
+Created: 2026-11-04
+Goal:    after Prod is copied over a lower env, make that env match Prod PLUS the
+         lower-env-only work you still need. This list holds ONLY things a restore
+         destroys. Open work, tickets, and anything already in Prod stay in
+         P21-Env-Status-Customizations.txt - do not duplicate them here.
+Companion: P21Dev-Only-Items-At-Risk-On-Refresh.txt (DB diff of Dev vs Prod, 2026-11-04).
+
+How to read it
+  [DB-VERIFIED]  confirmed 2026-11-04 by comparing the live database to Prod
+  [TRACKER]      taken from the tracker text, NOT re-checked against the DB
+  Decide per item:  REBUILD (still needed)  /  LET GO (test drift, nothing to keep)
+  Prod-only items need nothing: the restore brings them in.
+
+Not covered by the DB diff, so list by hand before any refresh:
+  portals (.srd) and BR DLLs on \\asp21fs1.ahi.local\<Env>, IIS/app-pool config, SQL
+  logins/jobs, SSRS and Crystal reports. Files on the share SURVIVE a DB restore, but
+  the DB rows that register them (business_rule, portal elements, ribbon_metric) do not.
+
+========================================================================
+A. EVERY LOWER ENV, EVERY REFRESH  (Dev, Play, Training, BRR, Upgrade)
+========================================================================
+  1. Imports/Exports System Settings "sa" login - reset to the value that matches this
+     SQL instance (Prod's credential is restored and fails: error 18456, Build/Update
+     Items and Pricing Service import break). Same instance serves Dev/Play/Training/BRR.  [TRACKER]
+  2. Close the cash drawers carried over open from Prod - SQL-Refresh\Close-CashDrawers.ps1,
+     then open ONE drawer for testing.  [TRACKER]
+  3. Departed-user sync - Sync-DeletedUsers-LowerEnvs.ps1 -Apply (the '**' users come back
+     active). Watch for blocked deletes from a stale users_x_cash_drawer row.  [TRACKER]
+  4. default_label_printer = 'print.allsurfaces.com' where delete_flag='N' and NULL.  [TRACKER]
+  5. Location names - Sync-LocationNames-LowerEnvs.ps1 (' Test Dev' / ' Test UPG' etc.).
+     Dev shows them tagged today; a refresh resets them to Prod's names.  [DB-VERIFIED Dev]
+  6. Counters - per standing rule, check every counter against MAX(uid) (seq_USER first);
+     post-refresh account inserts have left seq_USER behind before.  [CLAUDE.md]
+  7. Alert safety - all alert recipients back to mgoldyn only, alert uid 102 "Test Verify
+     Alerts" deactivated (705), alert_message env tag ([P21Play] / [P21BRR] / Training).
+     Real recipients come back ACTIVE after a restore and test envs send live email.  [TRACKER]
+  8. Recycle the API app pool on AHI-API1 for that env (stale menu/security cache; BRR's
+     "Open" button error on Bin Replenishment).  [TRACKER]
+  9. Lower-env-only USERS (not in Prod, so the restore drops them) - re-add with the
+     EXECUTION-LOG.sql positional EXEC, not the PowerShell generator:
+       Dev       TKIREVA, OBARABANOV, VHIRNYI, LMOLOTIIEVSKYI   [DB-VERIFIED]
+       BRR       same four web testers + the Zilliant service account              [TRACKER]
+       Play/Training  NVANWALBECK (SA 51571)                                        [TRACKER]
+       Re-run the cross-env user audit script after the rebuild.
+  10. Re-check for test-data drift you no longer want, e.g. user ribbon/portal state.
+
+========================================================================
+B. P21Dev  (kept deliberately small - Mark's decision 2026-11-04)
+========================================================================
+  Only these three items are tracked for Dev:
+    - websvc-dev user for sales rep tool dev   [BROKEN]
+        NOTE 2026-11-04: no user with that id exists in P21Dev or Prod (checked users for
+        '%svc%' / 'websvc%'). Nothing to rebuild from the database; confirm where it lives.
+    - Configure for the web   [OPEN]
+    - Web testing users TKIREVA, OBARABANOV, VHIRNYI, LMOLOTIIEVSKYI (AHI-API1) - originally
+      scheduled 2/19/26; all 4 present and Prod-absent   [IN TEST]
+        After a refresh these four users are dropped - re-add them (section A.9).
+  Everything else that exists only in Dev (the 489 DC designs, asi_cancel_order etc.,
+  ZILLIANTAPISVC-DEV, test price pages) is NOT being kept - see
+  P21Dev-Only-Items-At-Risk-On-Refresh.txt if that ever changes.
+
+========================================================================
+C. P21Play
+========================================================================
+  Play's refresh script (Before-P21Play-Refresh.ps1 Phase 7) captures Play-only OBJECTS and
+  replays them. Business rules and portals are only written to REFERENCE files - re-register
+  those by hand.  [TRACKER]
+  Re-register by hand after a refresh:
+    SA 54321 Order Ack subject: asi_oe_order_ack_email_subject (PO-only v1.0.0.4 in Play)
+    SA 53475 ASAP memo: asi_email_context_flag + asi_oe_email_close_diag (uid 165/166)
+    asi_email_context_flag needs the document_nos column - Prod never got it, so the
+      refresh removes it: re-run Create-asi-email-context-flag.sql, and re-tick Document Nos
+      in that rule's Field Selector.
+  Ribbon: ribbon_metric rows 9/10/11/16 switch back to Prod's values (uncaptured).
+  Data edits lost: SA 55980 users_ud.salesrep_id clears; SA 55209 backup table;
+    Low Margin Alert #3 alert 110 (rehearse from the Prod scripts 16-21 after refresh).
+  Re-apply: alert recipients mgoldyn-only, [P21Play] tag, token 126 available_areas (Prod is
+    fixed, so this now arrives with the restore).
+
+========================================================================
+D. P21Training
+========================================================================
+  Real work that a refresh would destroy:
+    inv_loc bulk replenishment update (Jossy) - 3,597,160 rows changed and in test by
+      purchasing; rollback image zz_inv_loc_bkp_20260913 is wiped by a refresh. Do NOT
+      refresh Training until purchasing signs off or the Prod run is done.   [TRACKER]
+    price_page_description token for OE alerts (alert_type_uid=12) - done in Training,
+      NOT in Prod; lost on refresh.
+    apc_od_apply_surcharge_shipping modified for LOGISTICS SURCHARGE (unit_quantity = 2).
+    OE alert-view NULL-token hardening (06-harden-oe-view-null-tokens.sql) - not in Prod.
+    Alert uid 102 deactivated + alert_message env tag 44/44.
+    NVANWALBECK user.  Training>Stage sales-rep export task data (SA 55980).
+
+========================================================================
+E. P21BusinessRules (BRR)   - refresh planned 2026-11-04
+========================================================================
+  Rules and registrations (business_rule rows are lost; DLLs on the BRR share survive):
+    SA 54321 order ack subject - register asi_oe_order_ack_email_subject (v1.1.0.1 DLL is on
+      the share); uid 165 elements = cb_ok + subject + company_id; uid 163 flag = Synchronous;
+      run Create-asi-email-context-flag.sql (document_nos); restart the client (AppDomain
+      caches the old DLL).  <- the rebuild you called out
+    SA 53475 asi_oe_email_close_diag - re-register: On-Demand, w_email_response, trigger
+      cb_ok, Multi-Row YES (cannot be edited later), Synchronous, elements cb_ok +
+      d_dw_email_info > memo.
+    asi_ribbon_cm_SYTD + asi_ribbon_cm_OPENORD rules AND ribbon_metric rows 9/10/11/16
+      switched to them (verified 10/27) - ribbon switches are NOT captured by the scripts.
+    SA 54806 asi_item_maint_loc_sort_t1 (uid 169) - decide: finish or let go.
+    SA 47981 WWMS pair - deliberately not re-registered.
+  Config rows: Dynachange changed to System Admin; Global Price Level Name API (System Admin
+    R rows 3056 + 2050 enabled); Scheduler Location URL + P21API configuration for "Directs
+    Auto Buy"; Workbench 221-ORDER-PICKS test rows 8665-8670.
+  Data: Nick Kessler (38117) / Kevin Isken (1049) contact email fixes; BusApps team logins
+    (Undelete-BusApps-Team-BRR.sql + Fix-BusApps-Team-Company-Access-BRR.sql).
+  Scripts to run afterwards: Update-P21BusinessRules-Alert-Message-Env-Tag.sql, DROP USER
+    kbenish (post-restore step not built), the section A items, kb_ rules that Prod retired
+    come back from Prod only if Prod still has them.
+  Then: Phase 7 capture was built 11/2 but never run in a real refresh - check its output.
+
+========================================================================
+F. P21Upgrade
+========================================================================
+  Only MG and AZ users enabled; asi_proc_copy_p21_user (duplicate asi_copy_p21_user renamed);
+  DC usage-push test (push_usage_to_replen_loc=Y, trg_exclude_tbo_stock_requirements=Y,
+  zz_dc_* snapshot tables); location tag ' Test UPG'. The restore returns the 2021.1 schema,
+  so the app upgrade to 2026.1 must be re-run afterwards. Restore blocked on D: space.  [TRACKER]
+
+========================================================================
+G. GAPS BETWEEN THE DATABASE AND THE TRACKER (found 2026-11-04)
+========================================================================
+  Missing from the tracker (DB has them, tracker does not):
+    - the 489 P21_DBA_DC designs and the DC migration scratch tables in Dev
+    - asi_cancel_order / asi_cancel_open_orders_by_user and
+      asi_view_customer_open_order_lines in Dev (tracker lists them for Play only)
+    - zz_SA54033_* tables in Dev
+  Tracker lines that look wrong or stale:
+    - Dev "websvc-dev user [BROKEN]" - no such user exists in P21Dev.
+    - Dev "Dynachange in Prod - waiting on UD data" - Prod's inv_mast_ud IS populated
+      (division 139,932 / 151,403; manufacturer 150,907); asi_view_inv_mast was created
+      2026-07-16, not 6/18.
+    - Dev "Missing locations 500/501/520/540/560" - all five exist in Dev and Prod now.
+    - Dev SA 55980 line mentions backup table asi_bak_SA55980_users_ud_salesrep_id - that
+      table is not in Dev.
+    - Play lines 128, 129, 132, 133 describe state wiped by the 10/29 refresh.

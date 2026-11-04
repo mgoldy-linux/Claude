@@ -1,0 +1,58 @@
+P21DEV-ONLY ITEMS - AT RISK IF PROD IS COPIED OVER DEV
+Generated: 2026-11-04 (read-only queries, P21Dev.allsurfaces.com / P21Dev vs P21.allsurfaces.com / P21)
+Purpose: anything below exists in P21Dev but NOT in Prod. A Prod -> Dev restore will wipe it.
+Re-save or re-deploy these after the refresh (or decide they can go).
+Prod-only items are not listed as at risk: a Prod -> Dev copy brings them in.
+  (Business rules: 0 Prod-only. Locations: 0 Dev-only, 0 Prod-only.)
+
+Last Dev refresh from Prod: 2026-09-06 09:41 (prior: 2026-06-22, 2026-02-13).
+
+CHECKED: users, location, business_rule (by uid), design, dynachange / _config / _menu,
+         user views/procs/functions/triggers, table list, table row counts.
+NOT CHECKED (outside the DB, or not compared row-by-row): portals (.srd) and BR DLLs on
+         \\asp21fs1.ahi.local\Dev, middleware/IIS config, SQL logins/jobs/linked servers,
+         alerts, SSRS reports, Crystal reports, individual rows inside config tables.
+
+== 1. USERS (5) ==
+  TKIREVA, OBARABANOV, VHIRNYI, LMOLOTIIEVSKYI   web-testing users, created 2026-02-19 (AHI-API1)
+  ZILLIANTAPISVC-DEV   "API Zilliant", created 2026-10-15 (Zilliant API service account)
+
+== 2. VIEWS / PROCEDURES (5) ==
+  asi_proc_customer_comclass_salesrep_table_alignment   proc  2024-11-11
+  asi_view_customer_open_order_lines                    view  2026-09-25
+  asi_proc_sales_rep_export                             proc  2026-10-01
+  asi_cancel_order                                      proc  2026-10-27
+  asi_cancel_open_orders_by_user                        proc  2026-10-27
+
+== 3. DESIGNS (489 rows in table `design`; Prod has 3) ==
+  481 type S + 8 type T, all created_by P21_DBA_DC on 2026-09-06 11:12 (the DynaChange
+  conversion run, same day as the refresh). Includes screen_sales_price_book_maintenance_*,
+  screen_sales_price_page_strategic_add_dt_*, screen_sales_pricing_maintenance_price_book_2051,
+  screen_sales_price_library_maintenance_price_book_2709. Related: the DC migration
+  tables in section 5. Prod holds only designs 2, 4, 6 (also in Dev).
+
+== 4. BUSINESS RULES (15 rows in business_rule; Dev 133 vs Prod 118) ==
+  All 15 are legacy rows (row_status_flag 705), none Prod-only:
+  uid  45  RebatePriceTracker                    Jsamuels 2017-03
+  uid 109/110  kb_Order_SaleDay_202005           kbenish 2020-05
+  uid 113/114  kb_Order_Sale_202006              kbenish 2020-06
+  uid 116/117  kb_Order_SaleDay_202009_InsApp    kbenish 2020-09
+  uid 122/123  kb_Order_SaleDay_202105           kbenish 2021-05
+  uid 124      kb_Order_SaleDay_202105_JobName   kbenish 2021-05
+  uid 129/130  kb_Order_SaleDay_202105           jsamuels 2022-05
+  uid 131/132  kb_Order_SaleDay_202305           kbenish 2023-05
+  uid 146      kb_Order_SaleDay_202405           kbenish 2024-05
+  FLAG (standing rule): 14 of the 15 are kb_ rules. Prod already dropped them; letting the
+  refresh wipe them from Dev is the cheap retirement.
+
+== 5. TABLES that exist only in Dev ==
+  dc_migration_working, final_dc_dupes, temp_dc_dupes, temp_dc_versions   (DC migration scratch)
+  zz_SA54033_bin_b, _loc_b, _lot_b, _tld_b, _xref_b                       (SA 54033 backups)
+
+== 6. DATA ROWS Dev has more of than Prod (post-refresh drift, not itemised) ==
+  custom_objects 2268 vs 1780 / custom_objects_detail 147,600 vs 105,842
+  assignment 1760 vs 3 / modification 1003 vs 12      (design-related, goes with section 3)
+  portal_param_value 64 vs 58, report_metadata_criteria 2 vs 0, business_rule_x_roles 326 vs 265
+  kb_table_future_prices 7699 vs 11 / kb_table_spiff_qualifying_items 1256 vs 751  (kb_ tables)
+  price_page_x_book 202,866 vs 159,484 / import_suspense_* / oe_deletion_oe_hdr
+  Item-level diff has not been done for these; do it before the refresh if any matter.
