@@ -68,6 +68,7 @@ FROM #exp
 
 -- =============================================================================
 PRINT '--- 0a. Informational: row counts ---'
+SELECT '--- 0a. Informational: row counts ---' AS [check]
 SELECT (SELECT COUNT(*) FROM #proc)                                    AS proc_customers,
        (SELECT COUNT(DISTINCT CONVERT(VARCHAR(20), c.address_id))
           FROM dbo.contacts c JOIN dbo.contact_role r ON r.contact_role_uid = c.contact_role_uid
@@ -79,11 +80,13 @@ SELECT (SELECT COUNT(*) FROM #proc)                                    AS proc_c
        (SELECT COUNT(DISTINCT cust) FROM #exp_ranked WHERE slot > 5)   AS customers_over_5
 
 PRINT '--- 0b. Informational: distribution of reps per customer ---'
+SELECT '--- 0b. Informational: distribution of reps per customer ---' AS [check]
 SELECT reps, COUNT(*) AS customers
 FROM (SELECT cust, COUNT(*) AS reps FROM #exp GROUP BY cust) AS d
 GROUP BY reps ORDER BY reps
 
 PRINT '--- 1. Customer set: expected Oro customers vs proc rows (both directions; expect 0 rows) ---'
+SELECT '--- 1. Customer set: expected Oro customers vs proc rows (both directions; expect 0 rows) ---' AS [check]
 SELECT 'in proc, not expected' AS issue, p.cust FROM #proc p
 WHERE NOT EXISTS (SELECT 1 FROM dbo.contacts c JOIN dbo.contact_role r ON r.contact_role_uid = c.contact_role_uid
                   WHERE CONVERT(VARCHAR(20), c.address_id) = p.cust AND c.delete_flag = 'N' AND r.contact_role_id = 'Oro User'
@@ -96,16 +99,19 @@ WHERE c.delete_flag = 'N' AND r.contact_role_id = 'Oro User' AND c.address_id IS
   AND NOT EXISTS (SELECT 1 FROM #proc p WHERE p.cust = CONVERT(VARCHAR(20), c.address_id))
 
 PRINT '--- 2. (customer, username) pairs: proc vs expected, slots 1-5 only (expect 0 rows) ---'
+SELECT '--- 2. (customer, username) pairs: proc vs expected, slots 1-5 only (expect 0 rows) ---' AS [check]
 (SELECT cust, usr FROM #exp_ranked WHERE slot <= 5 EXCEPT SELECT cust, usr FROM #got)
 UNION ALL
 (SELECT cust, usr FROM #got EXCEPT SELECT cust, usr FROM #exp_ranked WHERE slot <= 5)
 
 PRINT '--- 3. Slot ORDER: same user in the wrong column (expect 0 rows) ---'
+SELECT '--- 3. Slot ORDER: same user in the wrong column (expect 0 rows) ---' AS [check]
 SELECT g.cust, g.usr, g.slot AS proc_slot, e.slot AS expected_slot
 FROM #got g JOIN #exp_ranked e ON e.cust = g.cust AND e.usr = g.usr
 WHERE g.slot <> e.slot
 
 PRINT '--- 4. Contiguous slots, no gaps (a blank before a filled column; expect 0 rows) ---'
+SELECT '--- 4. Contiguous slots, no gaps (a blank before a filled column; expect 0 rows) ---' AS [check]
 SELECT cust FROM #proc
 WHERE (u1 IS NULL AND (u2 IS NOT NULL OR u3 IS NOT NULL OR u4 IS NOT NULL OR u5 IS NOT NULL))
    OR (u2 IS NULL AND (u3 IS NOT NULL OR u4 IS NOT NULL OR u5 IS NOT NULL))
@@ -113,15 +119,18 @@ WHERE (u1 IS NULL AND (u2 IS NOT NULL OR u3 IS NOT NULL OR u4 IS NOT NULL OR u5 
    OR (u4 IS NULL AND u5 IS NOT NULL)
 
 PRINT '--- 5. Same username twice for one customer (expect 0 rows) ---'
+SELECT '--- 5. Same username twice for one customer (expect 0 rows) ---' AS [check]
 SELECT cust, usr, COUNT(*) AS times FROM #got GROUP BY cust, usr HAVING COUNT(*) > 1
 
 PRINT '--- 6. Every username in the output is a real, non-deleted login, lowercase (expect 0 rows) ---'
+SELECT '--- 6. Every username in the output is a real, non-deleted login, lowercase (expect 0 rows) ---' AS [check]
 SELECT DISTINCT g.usr
 FROM #got g
 WHERE NOT EXISTS (SELECT 1 FROM dbo.users u WHERE LOWER(u.id) = g.usr AND (u.delete_flag = 'N' OR @ign = 1))
    OR g.usr <> LOWER(g.usr) COLLATE Latin1_General_BIN
 
 PRINT '--- 7. Overflow customers: independent count of users beyond 5 vs proc exceptions (expect 0 rows) ---'
+SELECT '--- 7. Overflow customers: independent count of users beyond 5 vs proc exceptions (expect 0 rows) ---' AS [check]
 DECLARE @exc TABLE (customer_id VARCHAR(20), issue VARCHAR(30), detail VARCHAR(4000))
 INSERT @exc EXEC dbo.asi_proc_sales_rep_export @IgnoreDeleteFlag = @ign, @ResultSet = 2, @MaxSlots = 5
 SELECT e.cust, 'overflow not logged' AS issue
@@ -134,6 +143,7 @@ WHERE x.issue = 'OVER_MAX_USERS'
   AND NOT EXISTS (SELECT 1 FROM #exp_ranked e WHERE e.cust = x.customer_id AND e.slot > 5)
 
 PRINT '--- 8. Exceptions: house / placeholder accounts must NOT be reported as NO_USERS_UD; real reps without a login must be (expect 0 rows) ---'
+SELECT '--- 8. Exceptions: house / placeholder accounts must NOT be reported as NO_USERS_UD; real reps without a login must be (expect 0 rows) ---' AS [check]
 SELECT x.customer_id, x.detail, 'house/placeholder wrongly reported' AS issue
 FROM @exc x JOIN dbo.contacts c ON c.id = x.detail
 WHERE x.issue = 'NO_USERS_UD' AND (c.last_name LIKE 'House%' OR c.last_name = 'Rep' OR c.first_name LIKE '( Unassigned%')
@@ -151,11 +161,13 @@ WHERE a.row_status_flag = 704 AND a.salesrep_id <> ''
   AND NOT EXISTS (SELECT 1 FROM @exc x WHERE x.customer_id = CONVERT(VARCHAR(20), a.customer_id) AND x.issue = 'NO_USERS_UD' AND x.detail = a.salesrep_id)
 
 PRINT '--- 9. Every customer in the output is an ACTIVE customer (not a location / vendor / deleted customer; expect 0 rows) ---'
+SELECT '--- 9. Every customer in the output is an ACTIVE customer (not a location / vendor / deleted customer; expect 0 rows) ---' AS [check]
 SELECT p.cust
 FROM #proc p
 WHERE NOT EXISTS (SELECT 1 FROM dbo.customer cu WHERE CONVERT(VARCHAR(20), cu.customer_id) = p.cust AND cu.delete_flag = 'N')
 
 PRINT '--- 9b. Informational: addresses with an Oro User contact that are EXCLUDED because they are not active customers ---'
+SELECT '--- 9b. Informational: addresses with an Oro User contact that are EXCLUDED because they are not active customers ---' AS [check]
 SELECT DISTINCT CONVERT(VARCHAR(20), c.address_id) AS excluded_address_id,
        CASE WHEN cu_any.customer_id IS NULL THEN 'not in customer table' ELSE 'customer is deleted' END AS why
 FROM dbo.contacts c
@@ -165,6 +177,7 @@ WHERE r.contact_role_id = 'Oro User' AND c.delete_flag = 'N' AND c.address_id IS
   AND NOT EXISTS (SELECT 1 FROM dbo.customer cu WHERE cu.customer_id = c.address_id AND cu.delete_flag = 'N')
 
 PRINT '--- 10. Uncapped (production) width: proc column count must equal the largest number of users any customer has ---'
+SELECT '--- 10. Uncapped (production) width: proc column count must equal the largest number of users any customer has ---' AS [check]
 -- The uncapped proc output has a variable number of columns, so it cannot be captured with INSERT...EXEC into a
 -- fixed table. Read the column count from the result of the next statement (last column name = Assigned Sales Representatives <N> Username)
 -- and compare it with expected_max_users below. They must be the same number.
@@ -172,3 +185,5 @@ SELECT ISNULL(MAX(slot), 1) AS expected_max_users FROM #exp_ranked
 EXEC dbo.asi_proc_sales_rep_export @IgnoreDeleteFlag = @ign, @ResultSet = 1   -- last column header = 'Assigned Sales Representatives <expected_max_users> Username'
 
 PRINT '--- Done. Checks 1-9 should return no rows; check 10: last column number = expected_max_users. ---'
+
+SELECT '--- Done. Checks 1-9 should return no rows; check 10: last column number = expected_max_users. ---' AS [check]
