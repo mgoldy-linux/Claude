@@ -41,6 +41,9 @@ DECLARE @IgnoreDeleteFlag BIT = 0,        -- 0 = Prod behaviour (deleted logins 
       ON a.customer_id = cu.customer_id
     WHERE a.row_status_flag = 704
       AND a.salesrep_id <> ''
+      -- Board and Surfacing commission classes (BOARD, LAMINATE) are not exported to Oro (Mark 11/6): by division, so a class added later is covered.
+      AND NOT EXISTS (SELECT 1 FROM dbo.item_commission_class_ud AS ic
+                      WHERE ic.commission_class_id = a.commission_class_id AND ic.division IN ('Board', 'Surfacing'))
       -- House / placeholder rep ids are NOT sales reps and never go to Oro (Matt 10/2, ORO_INT09 "House ... assignments are not
       -- included"). Dropped here, BEFORE the login lookup, so a login that happens to carry such an id in users_ud.salesrep_id
       -- (customer 1006570: rep 1042 = house account, login snolan - 10/29) is not exported either.

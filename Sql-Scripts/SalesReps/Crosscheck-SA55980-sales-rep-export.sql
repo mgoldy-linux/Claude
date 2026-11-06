@@ -43,6 +43,9 @@ FROM (
     JOIN dbo.users_ud AS ud ON ud.salesrep_id = a.salesrep_id AND a.salesrep_id <> ''
     JOIN dbo.users    AS u  ON u.id = ud.id AND (u.delete_flag = 'N' OR @ign = 1)
     WHERE a.row_status_flag = 704
+      -- Board and Surfacing commission classes (BOARD, LAMINATE) are not exported to Oro (Mark 11/6): by division, so a class added later is covered.
+      AND NOT EXISTS (SELECT 1 FROM dbo.item_commission_class_ud AS ic
+                      WHERE ic.commission_class_id = a.commission_class_id AND ic.division IN ('Board', 'Surfacing'))
       AND NOT EXISTS (SELECT 1 FROM dbo.contacts AS hc          -- house / placeholder rep ids are never exported (10/29)
                       WHERE hc.id = a.salesrep_id
                         AND (hc.last_name LIKE 'House%' OR hc.last_name = 'Rep' OR hc.first_name LIKE '( Unassigned%'))
@@ -140,6 +143,7 @@ FROM dbo.asi_table_customer_comclass_salesrep a
 JOIN dbo.contacts c ON c.id = a.salesrep_id
 WHERE a.row_status_flag = 704 AND a.salesrep_id <> ''
   AND NOT EXISTS (SELECT 1 FROM dbo.users_ud ud WHERE ud.salesrep_id = a.salesrep_id)
+  AND NOT EXISTS (SELECT 1 FROM dbo.item_commission_class_ud ic WHERE ic.commission_class_id = a.commission_class_id AND ic.division IN ('Board', 'Surfacing'))
   AND NOT (c.last_name LIKE 'House%' OR c.last_name = 'Rep' OR c.first_name LIKE '( Unassigned%')
   AND EXISTS (SELECT 1 FROM dbo.contacts o JOIN dbo.contact_role r ON r.contact_role_uid = o.contact_role_uid
               WHERE o.address_id = a.customer_id AND o.delete_flag = 'N' AND r.contact_role_id = 'Oro User')
