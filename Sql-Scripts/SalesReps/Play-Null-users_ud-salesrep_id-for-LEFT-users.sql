@@ -1,5 +1,5 @@
 -- =============================================================================
--- PLAY ONLY - null out users_ud.salesrep_id for logins whose pc_user_def.first_name contains 'LEFT'
+-- PLAY / TRAINING ONLY - null out users_ud.salesrep_id for logins whose pc_user_def.first_name contains 'LEFT'
 -- (the P21 departed-employee marker, e.g. '** LEFT 01/2025 ** Sarah').  SA 55980 / ORO_INT09.
 -- Why: in Play the delete flags are stale, so the Oro Dev/Sandbox/Stage files include every login on a rep id,
 -- departed employees too. Clearing the rep id on the people who left removes them from the file.
@@ -11,15 +11,16 @@
 --      rolls back if more than @MaxRows rows would change, otherwise commits
 --   3. AFTER: what is left + how many rows are in the backup table
 -- Undo = put the saved values back (query at the bottom, commented out).
--- NOTE: the next P21Play refresh from Prod puts the Prod values back - re-run this afterwards.
+-- Training added 11/9 (Stage reads P21Training; its delete flags are stale too: 2 N / 175 Y). Same preview, same backup table, same rollback.
+-- NOTE: the next P21Play/P21Training refresh from Prod puts the Prod values back - re-run this afterwards.
 -- If users_ud.salesrep_id is NOT NULL the UPDATE fails (Msg 515) and rolls back - tell Claude.
 -- =============================================================================
 SET NOCOUNT ON
 SET XACT_ABORT ON
 
-IF DB_NAME() <> 'P21Play'
+IF DB_NAME() NOT IN ('P21Play', 'P21Training')
 BEGIN
-    ;THROW 50001, 'Wrong database - this script is for P21Play only.', 1
+    ;THROW 50001, 'Wrong database - this script is for P21Play or P21Training only (never Prod).', 1
 END
 
 DECLARE @MaxRows INT = 300      -- safety stop: more rows than this = rollback. Raise it only after reading the preview.
