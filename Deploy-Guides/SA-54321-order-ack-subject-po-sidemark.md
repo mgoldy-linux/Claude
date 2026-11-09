@@ -55,6 +55,48 @@ clean. Layout unverified — no renderer on this laptop. **Open the document in
 Word and press Ctrl+A then F9**; the Change Record and Open Issues tables both
 grew.
 
+### PO No and Sidemark columns, and two test cases that were wrong
+
+Mark asked for the input values to be visible in both tables rather than buried
+in prose. **Examples** is now `Situation | PO No | Sidemark | Sender typed | What
+the customer sees` (10 x 5) and **Test Cases** is `# | Case | Example order |
+PO No | Sidemark | Expected result` (12 x 6). New cells carry `w:cellIns`, so
+they show as inserted columns in the redline.
+
+The Test Case values were read from the data warehouse (`asdwdb01.ahi.local`,
+`P21` - last night's restore), not invented, and every row was then replayed
+through a port of the v1.1.0.0 logic. That found two things wrong with the test
+cases as written:
+
+- **Test case 4 did not demonstrate its case.** Order 3650573 has PO
+  `ENIO PERSONAL USE` and Sidemark `PERSONAL USE`. "Personal use" is **not** on
+  the unsuitable-wording list, so the rule adds both and the customer would
+  receive `| PO ENIO PERSONAL USE | Job PERSONAL USE` (41 of 60) - the opposite
+  of "Sidemark is left out". Replaced with **order 6180659**: PO
+  `Jason Mc Keehan`, Sidemark `Replacement for LVT610EN`, which matches
+  `replacement for` and gives `| PO Jason Mc Keehan` (20 of 60).
+  **Worth a decision:** `personal use` is exactly the kind of internal note the
+  filter exists to stop, and it is not in the Appendix list. It belongs in Open
+  Issue 2.
+- **Test case 5 does truncate after all.** On 11/2 I said order 5555124 probably
+  could not demonstrate truncation. That was wrong - I had checked the *old*
+  example (PO 4110747, 46 characters against a 60 budget), not this order. 5555124
+  has PO `Aquaproof Lighthouse-replacement` (32) and Sidemark
+  `Aquaproof Lighthouse` (20); the budget is 16, so the Sidemark is cut to
+  `Aquaproof` and the addition is 53 characters. The expected result now says so.
+
+Also filled in: **test case 11's example order is 6246706** (PO `SS`, Sidemark
+`Cass Properties`) - it was "from 2026 history". And Examples row 9 ("Sidemark
+will not fit even one whole word") now uses a realistic long PO,
+`4500-NORTHWEST-TOWER-PHASE-2-REVISION-C` (39 chars, budget 6, so "Minnetonka"
+cannot fit) giving 44 of 60, instead of a PO that left a 32-character budget and
+therefore could not have dropped anything.
+
+Verified in Word: **77 revisions (61 insertions, 12 deletions), all `MG`**;
+Accept All leaves 0; both tables report the expected row x column counts; 15
+pages with markup, 14 accepted. Redline backup before the columns went in:
+`...docx.bak-20261109-v14-redline`.
+
 ### v1.4 ships as tracked changes
 
 First pass applied the edits as final text, which is wrong for this document —
