@@ -1,5 +1,63 @@
 # Deployment Guide — Order Ack email subject: add customer PO (SA 54321)
 
+## 2026-11-09 — document v1.4: Status corrected, and five things from the review that were never written down
+
+Nothing built, deployed or changed in any environment today. Document only.
+
+Mark pointed at the meeting transcript again (it had been renamed to
+`...Documentation Transcript .docx`; its `word/document.xml` is byte-identical to
+the 11/2 copy, so it is the same 11/2 meeting, not a new one). Every comment from
+that meeting was already in v1.3. Two things came out of this pass.
+
+**1. The Status line.** It still said *"Not yet built, registered or tested"* —
+Mark's 10/10 instruction, so the document would not presume approval. That was no
+longer true: he told Jossy and Chad on 11/2 that he had tested every case, and
+v1.1.0.1 has been on the BRR share since 11/2. Mark's decision: say it is built.
+
+- **Status** is now *"Built and exercised in P21BusinessRules. Awaiting user
+  acceptance testing in P21Play. Reviewed with Jossy Vadakkel and Chad Skelton on
+  November 2, 2026 and updated with the changes they asked for."*
+- **Open Issue 1** was rewritten from "nothing has been built or tested yet" to
+  the risk that actually remains: the field list on uid 165 is incomplete, so the
+  rule **has not been demonstrated end to end**, and P21Play and P21 still carry
+  the earlier PO-only version. Next step is Business Applications correcting the
+  registration and demonstrating every case before it moves to Play.
+
+**2. A second pass over the transcript** turned up five pieces of business
+content that were discussed in the meeting but never recorded:
+
+- **A PO number is required per customer, not for everybody** (Mark, 7:14) — it
+  is a setting on the customer record in Customer Maintenance, so an order with
+  no PO number is correct and expected for some customers. Chad added that it was
+  once required for *every* customer and was turned off because people entered
+  placeholders to get past the prompt. New Assumptions bullet.
+- **The PO number and the Sidemark are independent free-text fields and the same
+  value is often typed into both** (Jossy 8:33, Mark 8:46 "these are free
+  standing fields") — so a subject can legitimately read `| PO X | Job X`. New
+  Assumptions bullet, and a Future Features bullet on whether both need entering
+  at all.
+- **Location 281 is excluded at Tina's request** (Mark, 19:13). The 10/13 note
+  recorded the rule with no reason given; Rule 5 now says who asked for it.
+- **Chad's objection has a scale and a reason** — he estimated **25 to 30 per
+  cent of customers still require a PO number**, and they require it because the
+  number has to match what they will be billed against, so a placeholder means we
+  have not done what the customer asked. Added to Open Issue 5, which also now
+  notes that suppressing the placeholder keeps it out of the customer's sight but
+  equally keeps the practice out of sight.
+- **The branch announcement should ask for readable PO numbers and job names**
+  (Mark, 18:52) — added to Open Issue 5's next step, alongside Chad's training
+  action and Jossy's SOP action.
+
+Backup of v1.3 at
+`Docs\SA-54321-Order-Ack-Subject-Requirements-v1.0.docx.bak-20261109-v13`.
+Package verified: XML parses, 36 entries, `_rels/.rels` present, `testzip()`
+clean. Layout unverified — no renderer on this laptop. **Open the document in
+Word and press Ctrl+A then F9**; the Change Record and Open Issues tables both
+grew.
+
+**The pre-demo checklist in the 2026-11-02 section below has not been worked
+through** — that is still what stands between this and a demo.
+
 ## 2026-11-02 — rule rewritten to v1.1.0.0 (PO + Job, five rules); document reviewed and revised to v1.3; BRR registration is WRONG
 
 **State of play:** the source is now v1.1.0.0 and Mark built and copied
