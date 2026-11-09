@@ -55,6 +55,29 @@ clean. Layout unverified — no renderer on this laptop. **Open the document in
 Word and press Ctrl+A then F9**; the Change Record and Open Issues tables both
 grew.
 
+### v1.4 ships as tracked changes
+
+First pass applied the edits as final text, which is wrong for this document —
+reviewers work in Word and expect markup. Rebuilt from the v1.3 baseline with
+real revision marks instead, the same way the SA 55980 requirements document was
+done on 10/2.
+
+- **18 revisions, 12 insertions and 6 deletions, all authored `MG`** (confirmed
+  by opening the file through Word COM, not by reading the XML).
+- Open it and the markup is visible under **Review**; **Review → Accept All**
+  leaves 0 revisions.
+- Verified that accepting every change reproduces the approved v1.4 text
+  **exactly** — 313 paragraphs, identical. The first build was one space short
+  before "He estimated that 25 to 30 per cent", caught by that comparison and
+  fixed.
+- 15 pages with the markup shown, 14 once accepted.
+- The v1.3 baseline is kept as
+  `Docs\SA-54321-Order-Ack-Subject-Requirements-v1.0.docx.bak-20261109-v13`, and
+  a `.docx`-named copy for Word's Compare dialog is at
+  `C:\_P25\SA-54321-PREVIOUS-v1.3.docx`.
+- Note: a stale Word lock file `Docs\~$-54321-Order-Ack-Subject-Requirements-v1.0.docx`
+  has been sitting there since October 1. It did not block anything, but delete it.
+
 **The pre-demo checklist in the 2026-11-02 section below has not been worked
 through** — that is still what stands between this and a demo.
 
