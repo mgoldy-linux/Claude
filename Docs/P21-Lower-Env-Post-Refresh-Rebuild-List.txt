@@ -45,6 +45,15 @@ A. EVERY LOWER ENV, EVERY REFRESH  (Dev, Play, Training, BRR, Upgrade)
        Play/Training  NVANWALBECK (SA 51571)                                        [TRACKER]
        Re-run the cross-env user audit script after the rebuild.
   10. Re-check for test-data drift you no longer want, e.g. user ribbon/portal state.
+  11. users_ud.rsm_terr for the Zilliant customer view (added 2026-11-09). rsm_terr is data in
+      users_ud, so a restore returns whatever Prod holds. Until Prod itself is filled, re-run
+      Sql-Scripts\Create\Populate-users_ud-rsm_terr.sql (step 2) on the env, THEN:
+        UPDATE dbo.users_ud SET rsm_terr = 'SR13' WHERE id = 'JEICHLER'
+      Lower envs read every user as deleted (delete_flag stale 'Y'), and Jeff Eichler has no
+      asi_table_customer_comclass_salesrep rows, so the script skips SR13 there. Verify with
+      step 3 (CHECK): SR01-SR08, SR10, SR13 = OK; SR09/SR11/SR12 = NO RSM is expected.
+      Once Prod's rsm_terr is populated this item is only the SR13 line if Eichler is still
+      flagged deleted on that env.  Needed on: Dev, BRR (and Play/Training if the view goes there).
 
 ========================================================================
 B. P21Dev  (kept deliberately small - Mark's decision 2026-11-04)

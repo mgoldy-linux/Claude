@@ -11,26 +11,43 @@
                    or customer_ud.employee = 'Y'; else 'House' if SR09; else 'Sales'
    - Home branch = ship_to.default_branch of the primary ship-to (ship_to_id = customer_id)
    - RSM: users_ud.sales_region = territory_id, users.delete_flag = 'N'
-          >1 user -> 'MORE THAN ONE' in every RSM field, none -> NULL
+          >1 user -> keep only users whose users_ud.job_title begins with 'Regional' (Matt's tiebreak, 11/6 meeting;
+          SR06 = Ben Cartwright). Still >1 -> 'MORE THAN ONE' in every RSM field, none -> NULL.
+          Evan: SR06 approvals go to Ben. SR04 = Jeff Lindmark once Chris Kundert's sales_region is cleared (done).
+          SR11 (Shag/Amazon) is 'Other' anyway; SR13 Jeff Eichler left as is.
    - ROM: branch_ud.ops_region (of home branch) = users_ud.ops_region, same rules
    - NULL or 'MORE THAN ONE' => approval goes to the Pricing Manager (consumer-side decision)
    - users has no row_status_flag; delete_flag = 'N' is the only live "active" test (users.active is
      all 'N' in the DW restore, so it is not used).
-   - ops_region is matched by EXACT equality. A few users hold comma-separated lists
-     (e.g. 'OPS-CO_NE_SE, OPS-MN_ND, OPS-IA_MO_TN'); they are NOT matched. Open question for Jossy.
+   - ops_region is matched by EXACT equality. Users holding comma-separated lists (Michelle May, Island 2,
+     Luiz Moreno - set up for the open orders/quotes portal) are never matched, so they are harmless (Matt, 11/6).
+   - Wood Dale: OPS-WOODDALE has 4 users; Jossy removes Jones, Hansen, Rovello from ops_region -> Randy Wayman
+     (Node Operations Manager) only. DATA cleanup, no query change. Until then Wood Dale = MORE THAN ONE.
+   - AbeLinc territories 'SR-14'..'SR-17' (hyphen): Jossy asks Matt whether to rename; both spellings handled.
 */
-CREATE OR ALTER VIEW dbo.asi_view_zilliant_customer
-AS
-WITH rsm AS (
+--CREATE OR ALTER VIEW dbo.asi_view_zilliant_customer
+--AS
+WITH rsm_pick AS (
+    -- live users per sales region; flag the ones whose job title begins with 'Regional'
     SELECT ud.sales_region,
-           COUNT(*)           AS user_cnt,
-           MIN(u.id)          AS user_id,
-           MIN(u.name)        AS user_name,
-           MIN(u.email_address) AS user_email
+           u.id, u.name, u.email_address,
+           CASE WHEN ud.job_title LIKE 'Regional%' THEN 1 ELSE 0 END AS is_regional,
+           SUM(CASE WHEN ud.job_title LIKE 'Regional%' THEN 1 ELSE 0 END)
+               OVER (PARTITION BY ud.sales_region) AS regional_cnt
     FROM dbo.users_ud ud
     JOIN dbo.users u ON u.id = ud.id AND u.delete_flag = 'N'
     WHERE ud.sales_region IS NOT NULL
-    GROUP BY ud.sales_region
+), rsm AS (
+    -- Tiebreak (11/6 meeting): when a region has several users, keep only those titled 'Regional...'
+    -- (SR06 team -> Ben Cartwright). A region with no 'Regional' title keeps all its users.
+    SELECT sales_region,
+           COUNT(*)           AS user_cnt,
+           MIN(id)            AS user_id,
+           MIN(name)          AS user_name,
+           MIN(email_address) AS user_email
+    FROM rsm_pick
+    WHERE is_regional = 1 OR regional_cnt = 0
+    GROUP BY sales_region
 ), rom AS (
     SELECT ud.ops_region,
            COUNT(*)           AS user_cnt,
