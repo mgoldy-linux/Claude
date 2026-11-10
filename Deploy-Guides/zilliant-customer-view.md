@@ -19,6 +19,8 @@
 - "Live" = `users.delete_flag = 'N'`, OR (no '** LEFT' in the name AND `users_ud.salesrep_id` in `asi_table_customer_comclass_salesrep` 704). The second branch exists because lower envs carry stale 'Y' flags; on Prod the first branch decides.
 - No kb_/js_/ds_ objects used.
 
+- `corporate_id` = the customer's corporate parent, `address.corp_address_id` (join `address.id = customer_id`). Fixed 2026-11-10 after Jossy found it returned `company_id` (always 1). DW check: 50,222 active customers, 0 without an address row, 0 null corp id, 1,165 child accounts (corp id differs from customer id). **Dev and BRR still run the old version until the Create script is re-run.**
+
 ## Backward-compatibility notes
 - New object only; nothing depends on it yet. SoftServe currently reads `p21_view_customer`.
 - The design doc paragraph still says RSM = `users_ud.sales_region` with a `row_status_flag = 704` tiebreak - out of date (users has no row_status_flag; now `rsm_terr`). Jossy to update.

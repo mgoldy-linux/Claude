@@ -1,4 +1,4 @@
-/*
+ /*
   asi_view_zilliant_customer  (name is a placeholder - confirm with Jossy / SoftServe)
   Source: ZilliantCustomerViewDesign_20261104-mg.docx ; draft qry customer-view-4-zilliant-qry.sql
   Purpose: one row per active customer in an active SR* territory, with RSM / ROM so Zilliant
@@ -58,7 +58,7 @@ WITH live_users AS (
     WHERE ops_region IS NOT NULL
     GROUP BY ops_region
 )
-SELECT c.company_id                                   AS corporate_id,
+SELECT ad.corp_address_id                             AS corporate_id,
        c.customer_id,
        c.customer_name,
        c.class_1id, c.class_2id, c.class_3id, c.class_4id, c.class_5id,
@@ -81,6 +81,7 @@ FROM dbo.customer c
 JOIN dbo.territory_x_customer txc ON txc.customer_id = c.customer_id AND txc.row_status_flag = 704
 JOIN dbo.territory t              ON t.territory_uid = txc.territory_uid AND t.row_status_flag = 704
                                  AND t.territory_id LIKE 'SR%'
+LEFT JOIN dbo.address ad          ON ad.id = c.customer_id   -- corp_address_id lives on address
 LEFT JOIN dbo.customer_ud cu      ON cu.customer_id = c.customer_id
 LEFT JOIN dbo.ship_to st          ON st.ship_to_id = c.customer_id AND st.company_id = c.company_id
                                  AND st.delete_flag = 'N'
