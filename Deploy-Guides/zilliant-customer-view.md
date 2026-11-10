@@ -21,7 +21,7 @@
 
 - `corporate_id` = the customer's corporate parent, `address.corp_address_id` (join `address.id = customer_id`). Fixed 2026-11-10 after Jossy found it returned `company_id` (always 1). DW check: 50,222 active customers, 0 without an address row, 0 null corp id, 1,165 child accounts (corp id differs from customer id). **Dev and BRR still run the old version until the Create script is re-run.**
 
-- Employee accounts (`customer_ud.employee = 'Y'`) are **excluded** from the view (Jossy 11/10; before, they returned as `Other`). All Tile, Inc. (1000260, SR09) carries the flag and drops out - its flag looks wrong, confirm with Jossy. Needs the Dev/BRR re-run too.
+- Employee accounts (`customer_ud.employee = 'Y'`) stay in the view with `account_type = 'Other'` (spec item 4). An exclusion was tried 11/10 and reverted. All Tile, Inc. (1000260) carries the flag - looks wrong, confirm with Jossy.
 
 ## Backward-compatibility notes
 - New object only; nothing depends on it yet. SoftServe currently reads `p21_view_customer`.

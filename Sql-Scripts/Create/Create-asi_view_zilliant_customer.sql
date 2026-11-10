@@ -8,9 +8,8 @@
 
   Rules (from the design doc):
    - territory_id LIKE 'SR%', territory + territory_x_customer row_status_flag = 704, customer delete_flag = 'N'
-   - Account type: 'Other' if SR11, SR14-SR17 (stored as 'SR-14'..'SR-17' - both spellings handled);
-                   else 'House' if SR09; else 'Sales'
-   - Employee accounts (customer_ud.employee = 'Y') are EXCLUDED from the view (Jossy 11/10; was 'Other')
+   - Account type: 'Other' if SR11, SR14-SR17 (stored as 'SR-14'..'SR-17' - both spellings handled)
+                   or customer_ud.employee = 'Y' (spec item 4: employees are kept, typed 'Other'); else 'House' if SR09; else 'Sales'
    - Home branch = ship_to.default_branch of the primary ship-to (ship_to_id = customer_id)
    - RSM: live user whose users_ud.rsm_terr = territory_id (11/9 decision: replaces sales_region + 'Regional'
           job-title tiebreak). >1 user -> 'MORE THAN ONE' in every RSM field, none -> NULL. rsm_terr is filled
@@ -75,7 +74,7 @@ SELECT ad.corp_address_id                             AS corporate_id,
        CASE WHEN rom.user_cnt > 1 THEN 'MORE THAN ONE' ELSE rom.user_email END AS rom_email,
        bu.ops_region                                  AS ops_region,
        CASE WHEN t.territory_id IN ('SR11','SR14','SR15','SR16','SR17','SR-14','SR-15','SR-16','SR-17')
-                                                      THEN 'Other'
+                 OR cu.employee = 'Y'                 THEN 'Other'
             WHEN t.territory_id = 'SR09'              THEN 'House'
             ELSE 'Sales' END                          AS account_type,
        CASE WHEN c.delete_flag = 'N' THEN 704 ELSE 700 END AS customer_status   -- 704 Active / 700 Inactive
@@ -91,8 +90,7 @@ LEFT JOIN dbo.branch b            ON b.branch_id = st.default_branch AND b.delet
 LEFT JOIN dbo.branch_ud bu        ON bu.branch_id = b.branch_id
 LEFT JOIN rsm                     ON rsm.rsm_terr = t.territory_id
 LEFT JOIN rom                     ON rom.ops_region = bu.ops_region
-WHERE c.delete_flag = 'N'
-  AND ISNULL(cu.employee,'N') <> 'Y'   -- employee accounts are excluded (Jossy 11/10);
+WHERE c.delete_flag = 'N';
 GO
 -- Same grants as the other asi_ views (asi_view_inv_mast / asi_view_invoice_line on Prod restore)
 GRANT SELECT ON dbo.asi_view_zilliant_customer TO p21_application_role;
