@@ -3,18 +3,20 @@
   Source: ZilliantCustomerViewDesign_20261104-mg.docx ; draft qry customer-view-4-zilliant-qry.sql
   Purpose: one row per active customer in an active SR* territory, with RSM / ROM so Zilliant
            does not need its own lookups to route customer price-assignment approvals.
-  Target:  Dev first. NOT deployed anywhere yet. No kb_/js_/ds_ objects.
+  Target:  Dev, then BRR (Zilliant testing). NOT deployed anywhere yet. Run in SSMS against P21Dev / P21BusinessRules - never the DW.
+           (Old line: Dev first. NOT deployed anywhere yet. No kb_/js_/ds_ objects.
 
   Rules (from the design doc):
    - territory_id LIKE 'SR%', territory + territory_x_customer row_status_flag = 704, customer delete_flag = 'N'
    - Account type: 'Other' if SR11, SR14-SR17 (stored as 'SR-14'..'SR-17' - both spellings handled)
                    or customer_ud.employee = 'Y'; else 'House' if SR09; else 'Sales'
    - Home branch = ship_to.default_branch of the primary ship-to (ship_to_id = customer_id)
-   - RSM: users_ud.sales_region = territory_id, users.delete_flag = 'N'
-          >1 user -> keep only users whose users_ud.job_title begins with 'Regional' (Matt's tiebreak, 11/6 meeting;
-          SR06 = Ben Cartwright). Still >1 -> 'MORE THAN ONE' in every RSM field, none -> NULL.
-          Evan: SR06 approvals go to Ben. SR04 = Jeff Lindmark once Chris Kundert's sales_region is cleared (done).
-          SR11 (Shag/Amazon) is 'Other' anyway; SR13 Jeff Eichler left as is.
+   - RSM: live user whose users_ud.rsm_terr = territory_id (11/9 decision: replaces sales_region + 'Regional'
+          job-title tiebreak). >1 user -> 'MORE THAN ONE' in every RSM field, none -> NULL. rsm_terr is filled
+          once by Populate-users_ud-rsm_terr.sql and then maintained on the User Maintenance screen.
+          SR06 = Ben Cartwright. SR11 (Shag/Amazon) is 'Other' anyway.
+   - "Live" user = users.delete_flag 'N', OR (lower envs: stale 'Y') no '** LEFT' in the name AND the user's
+          users_ud.salesrep_id is in asi_table_customer_comclass_salesrep (704). Same rule for RSM and ROM.
    - ROM: branch_ud.ops_region (of home branch) = users_ud.ops_region, same rules
    - NULL or 'MORE THAN ONE' => approval goes to the Pricing Manager (consumer-side decision)
    - users has no row_status_flag; delete_flag = 'N' is the only live "active" test (users.active is
@@ -25,39 +27,37 @@
      (Node Operations Manager) only. DATA cleanup, no query change. Until then Wood Dale = MORE THAN ONE.
    - AbeLinc territories 'SR-14'..'SR-17' (hyphen): Jossy asks Matt whether to rename; both spellings handled.
 */
---CREATE OR ALTER VIEW dbo.asi_view_zilliant_customer
---AS
-WITH rsm_pick AS (
-    -- live users per sales region; flag the ones whose job title begins with 'Regional'
-    SELECT ud.sales_region,
-           u.id, u.name, u.email_address,
-           CASE WHEN ud.job_title LIKE 'Regional%' THEN 1 ELSE 0 END AS is_regional,
-           SUM(CASE WHEN ud.job_title LIKE 'Regional%' THEN 1 ELSE 0 END)
-               OVER (PARTITION BY ud.sales_region) AS regional_cnt
-    FROM dbo.users_ud ud
-    JOIN dbo.users u ON u.id = ud.id AND u.delete_flag = 'N'
-    WHERE ud.sales_region IS NOT NULL
+CREATE OR ALTER VIEW dbo.asi_view_zilliant_customer
+AS
+WITH live_users AS (
+    -- "live" user: delete_flag 'N', OR (lower envs, where a refresh leaves delete_flag stale at 'Y')
+    -- no '** LEFT' marker in the name AND the user's salesrep has comclass rows
+    SELECT u.id, u.name, u.email_address, ud.rsm_terr, ud.ops_region
+    FROM dbo.users u
+    JOIN dbo.users_ud ud ON ud.id = u.id
+    WHERE u.delete_flag = 'N'
+       OR (u.name NOT LIKE '%LEFT%'
+           AND EXISTS (SELECT 1 FROM dbo.asi_table_customer_comclass_salesrep s
+                       WHERE s.salesrep_id = ud.salesrep_id AND s.row_status_flag = 704))
 ), rsm AS (
-    -- Tiebreak (11/6 meeting): when a region has several users, keep only those titled 'Regional...'
-    -- (SR06 team -> Ben Cartwright). A region with no 'Regional' title keeps all its users.
-    SELECT sales_region,
+    -- RSM = the live user whose users_ud.rsm_terr equals the territory id (no job title, no tiebreak)
+    SELECT rsm_terr,
            COUNT(*)           AS user_cnt,
            MIN(id)            AS user_id,
            MIN(name)          AS user_name,
            MIN(email_address) AS user_email
-    FROM rsm_pick
-    WHERE is_regional = 1 OR regional_cnt = 0
-    GROUP BY sales_region
+    FROM live_users
+    WHERE rsm_terr IS NOT NULL
+    GROUP BY rsm_terr
 ), rom AS (
-    SELECT ud.ops_region,
+    SELECT ops_region,
            COUNT(*)           AS user_cnt,
-           MIN(u.id)          AS user_id,
-           MIN(u.name)        AS user_name,
-           MIN(u.email_address) AS user_email
-    FROM dbo.users_ud ud
-    JOIN dbo.users u ON u.id = ud.id AND u.delete_flag = 'N'
-    WHERE ud.ops_region IS NOT NULL
-    GROUP BY ud.ops_region
+           MIN(id)            AS user_id,
+           MIN(name)          AS user_name,
+           MIN(email_address) AS user_email
+    FROM live_users
+    WHERE ops_region IS NOT NULL
+    GROUP BY ops_region
 )
 SELECT c.company_id                                   AS corporate_id,
        c.customer_id,
@@ -87,6 +87,13 @@ LEFT JOIN dbo.ship_to st          ON st.ship_to_id = c.customer_id AND st.compan
                                  AND st.delete_flag = 'N'
 LEFT JOIN dbo.branch b            ON b.branch_id = st.default_branch AND b.delete_flag = 'N'
 LEFT JOIN dbo.branch_ud bu        ON bu.branch_id = b.branch_id
-LEFT JOIN rsm                     ON rsm.sales_region = t.territory_id
+LEFT JOIN rsm                     ON rsm.rsm_terr = t.territory_id
 LEFT JOIN rom                     ON rom.ops_region = bu.ops_region
 WHERE c.delete_flag = 'N';
+GO
+-- Same grants as the other asi_ views (asi_view_inv_mast / asi_view_invoice_line on Prod restore)
+GRANT SELECT ON dbo.asi_view_zilliant_customer TO p21_application_role;
+GRANT SELECT ON dbo.asi_view_zilliant_customer TO PxxiUser;
+GO
+-- Smoke test after deploy: RSM per territory (Dev/BRR: expect names for SR01-08, SR10, SR13; NULL for SR09/11/12)
+-- SELECT sales_region_id, rsm_name, COUNT(*) n FROM dbo.asi_view_zilliant_customer GROUP BY sales_region_id, rsm_name ORDER BY 1;

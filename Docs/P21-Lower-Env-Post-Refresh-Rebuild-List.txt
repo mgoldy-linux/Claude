@@ -54,6 +54,14 @@ A. EVERY LOWER ENV, EVERY REFRESH  (Dev, Play, Training, BRR, Upgrade)
       step 3 (CHECK): SR01-SR08, SR10, SR13 = OK; SR09/SR11/SR12 = NO RSM is expected.
       Once Prod's rsm_terr is populated this item is only the SR13 line if Eichler is still
       flagged deleted on that env.  Needed on: Dev, BRR (and Play/Training if the view goes there).
+      ALSO (found 11/9 on BRR): active managers who are not sales reps read delete_flag 'Y' there and
+      have no comclass rows, so the view returns no RSM/ROM for them. Set delete_flag 'N' again for
+      JEICHLER (SR13) and the ROMs ABRACKETT, BGABBERT, NBARBEE, THARDY, WVEGA (active in Prod).
+      ALSO set PBRADLEY (OPS-MI ROM) + RWAYMAN (Wood Dale) to 'N' and JHANSEN to 'Y'. THEN re-run
+      Sql-Scripts\Create\Create-asi_view_zilliant_customer.sql (the view exists only in Dev/BRR; a refresh
+      removes it, Prod does not have it yet) and check with Deploy-Guides\zilliant-customer-view.md.
+      Leave out: Wood Dale JJONES/JHANSEN/EROVELLO (Jossy is clearing their ops_region), CLEACH
+      (departed), LMORENO/MMAY (comma lists, never matched).
 
 ========================================================================
 B. P21Dev  (kept deliberately small - Mark's decision 2026-11-04)

@@ -63,20 +63,25 @@ FROM dbo.users_ud ud JOIN pick p ON p.id = ud.id;
 --    or the rsm_terr holder is not a LIVE user (delete_flag 'Y' and no comclass rows / LEFT marker) - the
 --    view would skip them. NOT LIVE is expected for Eichler (SR13) on lower envs only.
 SELECT t.territory_id, t.territory_desc,
-       COUNT(u.id) AS rsm_cnt, MIN(u.name) AS rsm_name,
-       CASE WHEN COUNT(u.id) = 0 THEN 'NO RSM'
-            WHEN COUNT(u.id) > 1 THEN 'MORE THAN ONE'
+       COUNT(h.id) AS rsm_cnt, MIN(h.name) AS rsm_name,
+       CASE WHEN COUNT(h.id) = 0 THEN 'NO RSM'
+            WHEN COUNT(h.id) > 1 THEN 'MORE THAN ONE'
             WHEN t.territory_desc LIKE '% - %'
-             AND t.territory_desc NOT LIKE '%' + SUBSTRING(MIN(u.name), CHARINDEX(' ', MIN(u.name)) + 1, 100) + '%' THEN 'NAME MISMATCH'
-            WHEN MAX(CASE WHEN u.delete_flag = 'N'
-                            OR (u.name NOT LIKE '%LEFT%'
-                                AND EXISTS (SELECT 1 FROM dbo.users_ud x JOIN dbo.asi_table_customer_comclass_salesrep s
-                                            ON s.salesrep_id = x.salesrep_id AND s.row_status_flag = 704 WHERE x.id = u.id))
-                          THEN 1 ELSE 0 END) = 0 THEN 'NOT LIVE'
+             AND t.territory_desc NOT LIKE '%' + SUBSTRING(MIN(h.name), CHARINDEX(' ', MIN(h.name)) + 1, 100) + '%' THEN 'NAME MISMATCH'
+            WHEN MAX(h.is_live) = 0 THEN 'NOT LIVE'
             ELSE 'OK' END AS status
 FROM dbo.territory t
-LEFT JOIN dbo.users_ud ud ON ud.rsm_terr = t.territory_id
-LEFT JOIN dbo.users u ON u.id = ud.id
+LEFT JOIN (
+    SELECT ud.rsm_terr, u.id, u.name,
+           CASE WHEN u.delete_flag = 'N'
+                  OR (u.name NOT LIKE '%LEFT%'
+                      AND EXISTS (SELECT 1 FROM dbo.asi_table_customer_comclass_salesrep s
+                                  WHERE s.salesrep_id = ud.salesrep_id AND s.row_status_flag = 704))
+                THEN 1 ELSE 0 END AS is_live
+    FROM dbo.users_ud ud
+    JOIN dbo.users u ON u.id = ud.id
+    WHERE ud.rsm_terr IS NOT NULL
+) h ON h.rsm_terr = t.territory_id
 WHERE t.row_status_flag = 704 AND t.territory_id LIKE 'SR[0-9]%'
 GROUP BY t.territory_id, t.territory_desc
 ORDER BY t.territory_id;
