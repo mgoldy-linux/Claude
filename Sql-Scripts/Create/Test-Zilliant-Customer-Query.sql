@@ -7,8 +7,8 @@
 
   Rules (from the design doc):
    - territory_id LIKE 'SR%', territory + territory_x_customer row_status_flag = 704, customer delete_flag = 'N'
-   - Account type: 'Other' if SR11, SR14-SR17 (stored as 'SR-14'..'SR-17' - both spellings handled)
-; else 'House' if SR09; else 'Sales'
+   - Account type: 'Other' if SR11, SR14-SR17 (stored as 'SR-14'..'SR-17' - both spellings handled);
+                   else 'House' if SR09; else 'Sales'
    - Employee accounts (customer_ud.employee = 'Y') are EXCLUDED from the view (Jossy 11/10; was 'Other')
    - Home branch = ship_to.default_branch of the primary ship-to (ship_to_id = customer_id)
    - RSM: live user whose users_ud.rsm_terr = territory_id (11/9 decision: replaces sales_region + 'Regional'
