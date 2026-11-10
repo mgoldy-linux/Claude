@@ -19,7 +19,7 @@
 - "Live" = `users.delete_flag = 'N'`, OR (no '** LEFT' in the name AND `users_ud.salesrep_id` in `asi_table_customer_comclass_salesrep` 704). The second branch exists because lower envs carry stale 'Y' flags; on Prod the first branch decides.
 - No kb_/js_/ds_ objects used.
 
-- `corporate_id` = the customer's corporate parent, `address.corp_address_id` (join `address.id = customer_id`). Fixed 2026-11-10 after Jossy found it returned `company_id` (always 1). DW check: 50,222 active customers, 0 without an address row, 0 null corp id, 1,165 child accounts (corp id differs from customer id). **Dev and BRR still run the old version until the Create script is re-run.**
+- `corporate_id` = the customer's corporate parent, `address.corp_address_id` (join `address.id = customer_id`). Fixed 2026-11-10 after Jossy found it returned `company_id` (always 1). DW check: 50,222 active customers, 0 without an address row, 0 null corp id, 1,165 child accounts (corp id differs from customer id). **Re-deployed and verified 2026-11-10: Dev 50,146 rows (Other 295 / Sales 9,960 / House 39,891), BRR 50,209 (Other 310 / Sales 9,946 / House 39,953); no row has corporate_id = 1.**
 
 - Employee accounts (`customer_ud.employee = 'Y'`) stay in the view with `account_type = 'Other'` (spec item 4). An exclusion was tried 11/10 and reverted. All Tile, Inc. (1000260) carries the flag - looks wrong, confirm with Jossy.
 
