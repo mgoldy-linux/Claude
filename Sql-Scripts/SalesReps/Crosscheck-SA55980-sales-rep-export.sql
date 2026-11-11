@@ -41,7 +41,7 @@ FROM (
            MIN(a.salesrep_id)                  AS first_rep
     FROM dbo.asi_table_customer_comclass_salesrep AS a
     JOIN dbo.users_ud AS ud ON ud.salesrep_id = a.salesrep_id AND a.salesrep_id <> ''
-    JOIN dbo.users    AS u  ON u.id = ud.id AND (u.delete_flag = 'N' OR @ign = 1)
+    JOIN dbo.users    AS u  ON u.id = ud.id AND (u.delete_flag = 'N' OR @ign = 1) AND ISNULL(u.name,'') NOT LIKE '%**%'
     WHERE a.row_status_flag = 704
       -- Board and Surfacing commission classes (BOARD, LAMINATE) are not exported to Oro (Mark 11/6): by division, so a class added later is covered.
       AND NOT EXISTS (SELECT 1 FROM dbo.item_commission_class_ud AS ic
@@ -126,7 +126,7 @@ PRINT '--- 6. Every username in the output is a real, non-deleted login, lowerca
 SELECT '--- 6. Every username in the output is a real, non-deleted login, lowercase (expect 0 rows) ---' AS [check]
 SELECT DISTINCT g.usr
 FROM #got g
-WHERE NOT EXISTS (SELECT 1 FROM dbo.users u WHERE LOWER(u.id) = g.usr AND (u.delete_flag = 'N' OR @ign = 1))
+WHERE NOT EXISTS (SELECT 1 FROM dbo.users u WHERE LOWER(u.id) = g.usr AND (u.delete_flag = 'N' OR @ign = 1) AND ISNULL(u.name,'') NOT LIKE '%**%')
    OR g.usr <> LOWER(g.usr) COLLATE Latin1_General_BIN
 
 PRINT '--- 7. Overflow customers: independent count of users beyond 5 vs proc exceptions (expect 0 rows) ---'

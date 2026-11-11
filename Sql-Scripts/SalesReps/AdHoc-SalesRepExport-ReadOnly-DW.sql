@@ -64,6 +64,7 @@ DECLARE @IgnoreDeleteFlag BIT = 0,        -- 0 = Prod behaviour (deleted logins 
     JOIN dbo.users_ud AS ud ON ud.salesrep_id = a.salesrep_id
     JOIN dbo.users    AS u  ON u.id = ud.id
     WHERE (u.delete_flag = 'N' OR @IgnoreDeleteFlag = 1)   -- users.active NOT used: 'N' for every current employee (10/1)
+      AND ISNULL(u.name, '') NOT LIKE '%**%'               -- Oro feedback 11/11: '** LEFT ... **' name = departed/bad login; never exported, even when @IgnoreDeleteFlag = 1
     GROUP BY a.customer_id, LOWER(u.id)
 
     UPDATE x SET rn = y.rn
@@ -130,6 +131,7 @@ DECLARE @IgnoreDeleteFlag BIT = 0,        -- 0 = Prod behaviour (deleted logins 
           AND NOT EXISTS (SELECT 1 FROM dbo.users_ud AS ud
                           JOIN dbo.users AS u ON u.id = ud.id
                           WHERE ud.salesrep_id = a.salesrep_id
-                            AND (u.delete_flag = 'N' OR @IgnoreDeleteFlag = 1))
+                            AND (u.delete_flag = 'N' OR @IgnoreDeleteFlag = 1)
+                            AND ISNULL(u.name, '') NOT LIKE '%**%')   -- same ** exclusion as #usr
     ) AS e
     ORDER BY issue, customer_id
