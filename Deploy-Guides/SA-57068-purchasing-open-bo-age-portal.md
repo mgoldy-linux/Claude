@@ -50,3 +50,11 @@ SA-55014 lesson: multi-statement SQL pasted into a `.srd` can crash the DataWind
 - **User impact:** a dashboard widget on a deleted element shows an empty box with no error. Daniel McVeigh, Jenny Tiehen, Rob Bonato (and departed Graham Adkins) still hold the old NonSamples widget; remove and re-add via V4. Cindy has V4, no BO Age widget yet.
 - **Rollback of the cleanup:** move the five .srd back from `Previous-Portals` and re-add the elements in Portal Maintenance (library `\asp21fs1\Prod\Portals`).
 - **Still pending:** rename `Previous-Portals` to `Prod Portal Cleanup`; drop `KBJS_audit_trail_Cover01` after the 10/22 recheck (script not run).
+
+
+## 11/11 addendum - BO AGE OLD (30-60 day) replacement (NOT deployed anywhere)
+- Why: widget `purchasing_open_bo_age_old` costs 83-159 s / 2.5M reads per load (uses `kb_view_open_orders` - flag - and the audit trail). V1 `asi_fn_purchasing_open_bo_age` is the 4-30 day list and is NOT a substitute.
+- Script: `Sql-Scripts\Portals Queries\SA-57068-asi_fn_purchasing_open_bo_age_30_60.sql` (CREATE OR ALTER + grants to p21_application_role and PxxiUser). Compare script: `SA-57068-BO-Age-OLD-as-served-vs-function.sql`.
+- Proof so far: DW EXCEPT both ways = 0 for 8 users (CPOLAK 7, RBONATO 6, rest 0). Re-prove on Prod after create. Reads/CPU unmeasured.
+- Order: create function (Prod) -> new `.srd` retrieve `SELECT * FROM dbo.asi_fn_purchasing_open_bo_age_30_60('<user_id>') ORDER BY bo_date` -> new element -> repoint portal 174_908 / dashboards -> retire old element, then file.
+- Rollback: `DROP FUNCTION dbo.asi_fn_purchasing_open_bo_age_30_60;` and re-add the old element.
