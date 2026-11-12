@@ -1,5 +1,38 @@
 # Deployment Guide — Order Ack email subject: add customer PO (SA 54321)
 
+## 2026-11-12 — ticket scope widened: the whole email has to be mapped (nothing deployed)
+
+No code, no registration, no environment touched. Ticket administration and a
+finding.
+
+Jossy asked for a **full mapping of the Order Acknowledgement email** - the P21
+process that generates and sends it *and* the **Crystal Reports form** - with the
+**changes from the baseline** called out. Mark added **one week to the due date**
+and settled the baseline himself: **out-of-the-box P21 - no DynaChanges, no
+business rules, Crystal report as it ships**. A short ticket update went to the
+clipboard (SysAid has no API; a paste can never be confirmed from here).
+
+**This is not new work.** The document already exists as a draft:
+`Docs\Order-Acknowledgement-Process-Document-v0.1.docx` (20 pages, written
+11/11, generator `Tools\Order-Ack-Process-Doc\`), tracked on its own Work-Log
+row. It has **not** been sent to Jossy.
+
+**The defined baseline cannot be evidenced for the Crystal layer yet.** There is
+**no out-of-box `.rpt` on the share**; the only un-suffixed copy is
+`Prod\CrystalReports\FROM-RDS1\ACKNOWLEDGEMENTS.rpt` from **2015**, a stand-in
+rather than what P21 ships today. The `.xsd` diff against it gives exactly **four
+added fields** - `CUSTOMER_UD_SURCHARGES_EXEMPT`,
+`P21_VIEW_OE_LINE_EXTENDED_DESC`, `P21_VIEW_INV_MAST_NET_WEIGHT`, `TOTAL_WEIGHT`
+- and that is the entire measurable difference so far: `.rpt` internals are
+compressed, a strings diff is useless, and there is no Crystal Designer or
+runtime on this laptop. Either the current stock `ACKNOWLEDGEMENTS.rpt` from
+Epicor or Designer access is needed, or the Crystal section can describe fields
+but not layout. The P21-process and business-rule layers are already inventoried,
+so only the Crystal layer is blocked.
+
+The subject-line rule is unchanged by all of this - see the 2026-11-09 and
+2026-11-02 sections below, and the pre-demo checklist that still stands.
+
 ## 2026-11-09 — document v1.4: Status corrected, and five things from the review that were never written down
 
 Nothing built, deployed or changed in any environment today. Document only.
