@@ -10,6 +10,7 @@
      NEW / GONE / CHANGED / SAME, or FIRST when there is no earlier run to compare to.
    "Valid run" = has detail lines, or is a real empty run (detail_count = 0); purged runs are skipped.
    Inline TVF, read-only, no kb_/js_/ds_ objects. Look-back window below is 35 days.
+   No xml methods (error 1934 under P21's SET options) - criteria id parsed with CHARINDEX/SUBSTRING.
    Deploy order: function first, then porg_tracked_changes.srd, then the portal element.
    KNOWN LIMITS: two active jobs for the SAME criteria are merged (treated as one criteria); a run that overlaps another
    job's run window at the same second could mis-link (rare; add a location/supplier tie-break if seen). */
@@ -19,14 +20,20 @@ RETURNS TABLE
 AS
 RETURN
 WITH jobs AS (
+    -- criteria id is read with plain string functions, NOT the xml .value() method: P21's connection runs with
+    -- ANSI_NULLS/ANSI_WARNINGS/ANSI_PADDING/CONCAT_NULL_YIELDS_NULL off and xml methods then fail (error 1934).
     SELECT j.scheduled_job_uid,
            po_criteria_id = TRY_CONVERT(decimal(19,0),
-               TRY_CONVERT(xml, CONVERT(nvarchar(max), j.job_config))
-                   .value('(//Field[@Name="po_criteria_id"]/@Value)[1]', 'varchar(20)'))
+               CASE WHEN k.p > 0
+                    THEN SUBSTRING(k.cfg, k.p + k.l, CHARINDEX('"', k.cfg, k.p + k.l) - (k.p + k.l)) END)
     FROM dbo.scheduled_job j
+    CROSS APPLY (SELECT cfg = CONVERT(nvarchar(max), j.job_config)) x
+    CROSS APPLY (SELECT cfg = x.cfg,
+                        p   = CHARINDEX('Name="po_criteria_id" Value="', x.cfg),
+                        l   = LEN('Name="po_criteria_id" Value="')) k
     WHERE j.delete_flag = 'N'
       AND j.active_flag = 'Y'
-      AND CONVERT(nvarchar(max), j.job_config) LIKE '%<WindowName>m_generatepurchaseorder</WindowName>%'
+      AND x.cfg LIKE '%<WindowName>m_generatepurchaseorder</WindowName>%'
 ),
 win AS (   -- one row per completed scheduled run: when it started, when it finished
     SELECT jb.po_criteria_id, s.scheduled_job_uid,
