@@ -49,3 +49,22 @@ Expected: `status_no = 5` (genuine partial, 1 of 4 units short) — unaffected b
 
 ## Follow-on (separate, not part of this guide)
 `ds_view_transfers` is slated for full retirement in favor of `v_transfer_portal_status` — see `project_ds_view_transfers_retirement.md`. Not started; today's fix on `ds_view_transfers` is a stopgap for the active bug, not the retirement itself.
+
+---
+
+## v3 follow-on (2026-11-13) - rounding residue on shipped-unreceived and fully-received-but-open transfers
+
+**Why:** third occurrence of the same UOM-conversion residue (SA 55232, SA 58661, then Angela Porth BR240 transfer 8405380). The 9/22 branch only relabeled fully-received residue rows as status 9, and Rec portal V9P (`status_no NOT IN (1,2,5,6)`) still lists status 9; shipped-but-unreceived residue fell to `ELSE 13` ("Research").
+
+**Artifacts** (`Sql-Scripts\Shipping\`): `CREATE-OR-ALTER-VIEW-v_transfer_portal_status-v3-rounding-residue.sql` (deploy), `VERIFY-v_transfer_portal_status-v3-readonly.sql` (read-only, #temp tables only).
+
+**Change:** (a) status 7 uses `ABS(qty_to_transfer - shipped) < 0.0001` in BOTH `CASE` copies; (b) `WHERE` removes lines that are printed, shipment 701, received, shipped and received within 0.0001 of `qty_to_transfer`, and not exactly equal. Exact-equal rows untouched.
+
+**Deploy order:** the view only; no portal files change. Consumers proven by plan cache + `sys.sql_modules`: `udp_br_shp_open_xfer_ship_v10`, `_rec_v9p`, `_ship_retrieval_v10a`, nothing else.
+
+**Verification (Prod, before deploy):** run the VERIFY script. Expect 1a/1b = 0 rows (live == v2), section 2 = residue rows only (11/13: 8405380), section 3 = 0 rows. Result 11/13: exactly that, 3,005 -> 3,004 rows. After deploy: `SELECT * FROM dbo.v_transfer_portal_status WHERE transfer_no = 8405380` = 0 rows (confirmed 11/13), then Island2 @ loc 240 Open Transfers (bottom half) - pending.
+
+**Rollback:** run `CREATE-OR-ALTER-VIEW -dbo.v_transfer_portal_status-v2.sql` with `USE` changed to the target DB (v2 proven equal to live Prod 11/13).
+
+**Status:** Prod 11/13 deployed; Play has v3; Dev/Training/BRR still v2. Status-7 tolerance not exercised on live data. Not changed (recommendations only): unused `ShippedQuantities` CTE + `LEFT JOIN sc` (unmeasured perf cost), duplicated `CASE`, `kb_fnt_get_user_loc` still live in Ship V10 (Rec V9P already uses `asi_fnt_get_user_loc`).
+
