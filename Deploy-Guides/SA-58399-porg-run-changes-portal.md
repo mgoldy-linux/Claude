@@ -20,3 +20,10 @@ Compares the newest saved PORG run for ONE criteria (identified by its supplier 
 
 ## Rollback
 Delete the portal element, remove `porg_run_changes.srd`, `DROP FUNCTION dbo.asi_fn_porg_run_changes;`.
+
+## v2 - tracked criteria (11/13, Training only)
+- `Sql-Scripts/Portals Queries/SA-58399-asi_fn_porg_tracked_changes.sql` - `dbo.asi_fn_porg_tracked_changes()` (no parameters). Tracks every ACTIVE, non-deleted scheduled PORG job (window m_generatepurchaseorder); criteria id comes from the job's own settings (po_criteria_id). A run belongs to the job whose Started..Success time window (scheduled_job_history) contains the run header's date_created. Manual Generates have no job -> excluded. Statuses NEW/GONE/CHANGED/SAME/FIRST (no earlier run). v1 function and `porg_run_changes.srd` stay in place (v1 element still works).
+- DataWindow `porg_tracked_changes.srd` (14 columns: criteria id + name first). New portal element needed (Mark): DataWindow `porg_tracked_changes`, library `\asp21fs1\Training\Portals`.
+- Tested 11/13 in Training: returns criteria 466 (2 SAME lines), 15,038 reads / 72 ms CPU. Only one active PORG job there so far; second criteria not yet scheduled.
+- Prod check (DW copy 11/13): job history keeps ~30 days (oldest 10/12); Prod has NO live PORG jobs yet (only 6 inactive/deleted tests), so Prod cannot be proven until real jobs exist. gpor_run_hdr 45K rows, clustered on uid only (date filter scans it).
+- Not verified: .srd v2 not opened in P21; overlap of two jobs in the same second; two active jobs for one criteria merge.
