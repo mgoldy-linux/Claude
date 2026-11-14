@@ -28,3 +28,8 @@ Delete the portal element, remove `porg_run_changes.srd`, `DROP FUNCTION dbo.asi
 - Prod check (DW copy 11/13): job history keeps ~30 days (oldest 10/12); Prod has NO live PORG jobs yet (only 6 inactive/deleted tests), so Prod cannot be proven until real jobs exist. gpor_run_hdr 45K rows, clustered on uid only (date filter scans it).
 - Not verified: .srd v2 not opened in P21; overlap of two jobs in the same second; two active jobs for one criteria merge.
 - **11/13 fix - error 1934 on opening the v2 portal:** P21's connection runs with ANSI_NULLS / ANSI_WARNINGS / ANSI_PADDING / CONCAT_NULL_YIELDS_NULL off, and the xml `.value()` method then fails ("SELECT failed because the following SET options have incorrect settings"). Function now parses po_criteria_id with CHARINDEX/SUBSTRING (no xml methods). Tested with those four SET options off: returns criteria 466. TRAP for any portal function: never use xml methods, indexed-view/computed-column features or other SET-sensitive features; test with the four SET options OFF.
+
+## 11/13 later - v2 result and next criteria
+- Mark confirmed the v2 portal opens and works after the 1934 fix (criteria 466).
+- Added 572 and 706 as scheduled PORG tasks in Training (Mark). They were saved with interval 0: each ran once and wrote NO scheduled_job_history rows, so the function cannot link them. Each tracked criteria must be a REPEATING task (history rows are the link). Set them to repeat; expected result: 706 shows its 2 lines (SAME), 572 shows nothing because its runs have 0 lines (by design - only criteria with lines show; Mark agreed).
+- Still open: click-through to PORG (dc_nav_drill row, needs PORG criteria DataWindow name), alert, Prod (no live PORG jobs there yet). Deploy order and rollback unchanged.
