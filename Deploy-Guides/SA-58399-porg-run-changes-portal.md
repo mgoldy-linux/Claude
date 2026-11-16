@@ -42,4 +42,4 @@ Delete the portal element, remove `porg_run_changes.srd`, `DROP FUNCTION dbo.asi
 
 ## 11/16 end of day
 - Mark sent the how-to and UAT (v1.0) and the proposal message to Martin and Jami; he deleted the first portal element 'PORG Changes'. Still to retire (only on Mark's yes): `DROP FUNCTION dbo.asi_fn_porg_run_changes;` and remove `porg_run_changes.srd`. Rollback of v2 unchanged. Prod deploy waits for real PORG scheduled jobs.
-
+- Mark confirmed 11/16: Run No column shows in the portal; both v1.0 documents opened fine in Word. Remaining unverified: Schedule-screen wording in the how-to, NEW/CHANGED UAT cases; waiting on Purchasing feedback.
