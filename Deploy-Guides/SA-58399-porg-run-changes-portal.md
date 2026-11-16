@@ -40,3 +40,6 @@ Delete the portal element, remove `porg_run_changes.srd`, `DROP FUNCTION dbo.asi
 - Drill row `dc_nav_drill` 153 (portal criteria -> PORG): PORG opens but the Criteria ID box stays blank BY DESIGN (the drill cannot choose a run). Per Mark 11/16: selecting the criteria in PORG's History list auto-loads the LATEST saved run; Restore Requirements is only for an older run. Row 153 dest DataWindow was changed by me from `d_purchase_criteria` to `tp_1_dw_1` (SQL, Training); no effect either way. User steps: click criteria in the portal -> select it in History (latest run loads); older run = RMB Purchasing Criteria ID -> Restore Requirements -> pick the file.
 - Purchasing how-to (draft v0.1): `Docs/PORG-Scheduled-Tasks-and-Tracked-Changes-Portal-How-To-v1.0.docx`. v1.0 11/16 (no DRAFT line), UAT script `Docs/PORG-Tracked-Changes-Portal-UAT-v1.0.docx`. For the ticket; not sent to Martin/Jami yet; layout not opened in Word; Schedule-screen wording (repeat/interval fields) unconfirmed.
 
+## 11/16 end of day
+- Mark sent the how-to and UAT (v1.0) and the proposal message to Martin and Jami; he deleted the first portal element 'PORG Changes'. Still to retire (only on Mark's yes): `DROP FUNCTION dbo.asi_fn_porg_run_changes;` and remove `porg_run_changes.srd`. Rollback of v2 unchanged. Prod deploy waits for real PORG scheduled jobs.
+
