@@ -9,11 +9,13 @@
    For each criteria: newest valid run vs the one before it ->
      NEW / GONE / CHANGED / SAME, or FIRST when there is no earlier run to compare to.
    "Valid run" = has detail lines, or is a real empty run (detail_count = 0); purged runs are skipped.
+   Last column run_no = gpor_run_hdr_uid of the newest run (added 11/16): purchasers pick the file with that number in PORG > Restore Requirements.
    Inline TVF, read-only, no kb_/js_/ds_ objects. Look-back window below is 35 days.
    No xml methods (error 1934 under P21's SET options) - criteria id parsed with CHARINDEX/SUBSTRING.
    Deploy order: function first, then porg_tracked_changes.srd, then the portal element.
-   KNOWN LIMITS: two active jobs for the SAME criteria are merged (treated as one criteria); a run that overlaps another
-   job's run window at the same second could mis-link (rare; add a location/supplier tie-break if seen). */
+   KNOWN LIMITS: two active jobs for the SAME criteria are merged (treated as one criteria). Same-second jobs are told apart by
+   the criteria's own supplier list / location (11/16); two GROUP-based criteria (no list, no location) in the same second
+   could still mis-link (rare). */
 
 CREATE OR ALTER FUNCTION dbo.asi_fn_porg_tracked_changes ()
 RETURNS TABLE
@@ -56,7 +58,13 @@ runs AS (  -- header of each run, tagged with its criteria; keep valid runs only
     JOIN dbo.gpor_run_hdr h
       ON h.date_created >= DATEADD(second, -1, w.started)
      AND h.date_created <= DATEADD(second,  1, w.ended)
+    JOIN dbo.purchase_criteria pc ON pc.po_criteria_id = w.po_criteria_id
     WHERE h.date_created >= DATEADD(day, -35, GETDATE())
+      -- tie-break when two jobs run in the same second (their windows overlap): a run must match its own
+      -- criteria's explicit supplier list / location. Group-based criteria (list and location empty) pass.
+      AND (NULLIF(REPLACE(CONVERT(varchar(500), pc.supplier_id_list), ' ', ''), '') IS NULL
+           OR REPLACE(CONVERT(varchar(500), h.supplier_id_list), ' ', '') = REPLACE(CONVERT(varchar(500), pc.supplier_id_list), ' ', ''))
+      AND (pc.location_id IS NULL OR h.purchasing_location_id = pc.location_id)
       AND (h.detail_count = 0
            OR EXISTS (SELECT 1 FROM dbo.gpor_run r WHERE r.gpor_run_hdr_uid = h.gpor_run_hdr_uid))
 ),
@@ -75,7 +83,8 @@ p AS (
 rt AS (    -- run times per criteria, also for criteria with an empty run
     SELECT po_criteria_id,
            cur_time  = MAX(CASE WHEN rn = 1 THEN date_created END),
-           prev_time = MAX(CASE WHEN rn = 2 THEN date_created END)
+           prev_time = MAX(CASE WHEN rn = 2 THEN date_created END),
+           cur_run   = MAX(CASE WHEN rn = 1 THEN gpor_run_hdr_uid END)
     FROM runs WHERE rn <= 2 GROUP BY po_criteria_id
 )
 SELECT
@@ -96,7 +105,8 @@ SELECT
     prev_qty       = CAST(p.qty AS decimal(19,2)),
     required_date  = CONVERT(varchar(10), COALESCE(c.required_date, p.required_date), 101),
     run_time       = CONVERT(varchar(16), rt.cur_time, 120),
-    prev_run_time  = CONVERT(varchar(16), rt.prev_time, 120)
+    prev_run_time  = CONVERT(varchar(16), rt.prev_time, 120),
+    run_no         = CAST(CAST(rt.cur_run AS decimal(19,0)) AS varchar(12))   -- = the number after gpor_ in the saved-session file name
 FROM c
 FULL JOIN p
   ON  p.po_criteria_id = c.po_criteria_id
