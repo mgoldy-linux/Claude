@@ -1084,3 +1084,9 @@ Order matters — steps 1–2 also unblock SA 53475's ASAP message.
 `asi_email_context_flag` is shared. After any change to it, confirm **both**
 the subject stamp *and* the ASAP memo message appear on the same test email —
 a dropped `form_type` breaks both silently.
+
+## Status 2026-11-16 (BRR / Dev)
+- **P21BRR: current and verified.** uid 163 `asi_email_context_flag` (Synchronous; Field Selector `EmailDataMisc > form_type` AND `document_nos`), uid 164 `asi_oe_email_close_diag`, uid 165 `asi_oe_order_ack_email_subject` (multi-row, Synchronous, `cb_ok` + `d_dw_email_info.subject` + `company_id`). DLLs on the share: flag 1.0.0.3, close_diag 1.0.0.8, subject 1.1.0.1. Proven by a real send (order 6210186): subject `| PO 16145 | Job Stock`, ASAP text appended. After every Rule Manager save, re-open the rule and re-check the ticked fields - it drops elements.
+- **P21Dev: NOT done.** 163 and 164 registered, subject rule missing, Dev share behind (flag DLL 8/4), `document_nos` column unverified. Steps: check `COL_LENGTH('dbo.asi_email_context_flag','document_nos')`, run `Create-asi-email-context-flag.sql` on Dev only, copy the 3 DLLs, register the subject rule, restart the client, real send.
+- **Dev blocker:** an Order Ack send fails inside Crystal - `{HDRXXXXDEF.CUSTOMER_UD_SURCHARGES_EXEMPT}` unknown. Likely stale Dev xsd / `customer_ud` setup (unproven). Resolve before testing on Dev.
+- Prod: still PO-only build in Play/Prod; nothing here is approved for Prod.
