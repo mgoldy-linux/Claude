@@ -17,16 +17,16 @@ Paste each block under its heading in the Google Doc, above the screenshots. Scr
 
 ## asi_oe_order_ack_email_subject
 **Ticket:** SA 54321
-**Purpose:** Adds the customer PO and the job name to the end of the subject the sender typed, so customers can match the email to their own records. P21 adds its own prefix ("All Surfaces - Acknowledgement# <order number>") separately; the prefix does not count toward the 60-character limit.
+**Purpose:** When the sender leaves the subject empty, fills it in with the customer PO and the job name, so customers can match the email to their own records. If the sender typed a subject, it is left exactly as typed. P21 adds its own prefix ("All Surfaces - Acknowledgement# <order number>") separately; the prefix does not count toward the 60-character limit.
 **What it does, in order:**
 1. Location 281 orders: the subject is left unchanged.
-2. If the sender typed nothing, nothing is added.
+2. If the sender typed anything in the subject, nothing is added (the sender's text always wins).
 3. PO: adds ` | PO <po number>`. Extra spaces are collapsed. A PO under 3 characters is ignored, and a PO is never shortened.
 4. Job: adds ` | Job <job name>`. It is skipped if empty, under 3 characters or unsuitable wording. If the total would pass 60 characters, the job is cut at the last whole word that fits. If no whole word fits, the job is dropped.
 **How it runs:** On-Demand, window `w_email_response`, triggered by `cb_ok`. Multi-row: Yes. Synchronous.
 **Data it reads:** `Buttons` > `cb_ok` (Selected, Triggers Rule), `d_dw_email_info` > `subject` and `company_id`. It changes `subject` only.
 **DLL:** `asi_oe_order_ack_email_subject.dll`, v1.1.0.1.
-**Status:** Built and registered in BRR. Play and Prod have the earlier PO-only build.
+**Status:** Built, registered and verified by a real send in BRR (11/16). Play has the earlier PO-only build; not in Prod.
 
 ## Note under every "Test Business Rule" screenshot for multi-row rules
 Rule Manager's test pane cannot run multi-row rules and may show "Data.Fields cannot be accessed in a multi-row rule". That is expected. These rules are tested by sending a real Order Acknowledgement email.
