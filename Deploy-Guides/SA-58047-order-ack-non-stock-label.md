@@ -29,7 +29,8 @@
 ## Verification
 - Preview order 6134959 (every line non-stock) -> expected: label on every printed line (7 lines, confirmed in the saved PDF).
 - Preview order 6134990 (mixed) -> expected: label on the first line only (confirmed in the saved PDF).
-- NOT yet checked: a non-stock line with a long description (candidates in Dev: 6134813, 6134368, 6134709), the Dc/Dd layout, the email path (Dev sends live email - confirm a test address first).
+- Long-description non-stock line: previewed by Mark 11/17 - fine (order numbers not recorded).
+- NOT yet checked: the Dc/Dd layout, the email path (Dev sends live email - confirm a test address first).
 - Sample PDFs: `Documents\Crystal\Order-Ack\AllNoneStock-OrderAck.pdf`, `OneNoneStock-OrderAck.pdf`.
 
 ## Rollback
