@@ -103,7 +103,7 @@ SELECT p21_view_ord_ack_line.linexxxdef,
        inv_xref.their_item_id,
        inv_xref.extended_description,
        oe_line.return_cylinder_quantity,
-       inv_loc.stockable AS item_loc_stockable   -- SA 58047 NEW: stockable flag for the line's ship-from location
+       inv_loc.stockable AS inv_loc_stockable   -- SA 58047 NEW: stockable flag (Y/N) for the line's ship-from location; name = what Crystal sees (LINEXXXDEF.INV_LOC_STOCKABLE)
        /*Below column(s) added by CDS. DWOBJECT_UID = 6*/
        , p21_view_oe_line.extended_desc   -- same name as an earlier column; fine in SSMS, as in the datastream
        , p21_view_inv_mast.net_weight
