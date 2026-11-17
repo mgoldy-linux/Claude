@@ -142,5 +142,15 @@ menu = ("add(h4('Step 3a - Alternative: run it from the menu'))" + NL
  + "add(note('Not tested for this document: whether this route opens the Email Order Acknowledgment window, and so whether the subject rule and the ASAP message act on it. Both rules act on the email window (Step 4), not on the report window. Test it with a real send to our own address, and add the menu path (Open Issue 3).'))" + NL
  + "add(figure(os.path.join(FIGS, 'fig0.png'), 'Order Acknowledgement Report window in P21Dev', 'Figure 1. The Order Acknowledgement Report window in P21Dev (testing).', cx=4114800))" + NL)
 src = src.replace(anchor, menu + anchor)
+# --- Overview trim (11/17): no people names, no Production-and-testing or Scale paragraphs
+lines = src.split(chr(10))
+lines = [l for l in lines if not l.startswith("add(body('**Production and testing.**") and not l.startswith("add(body('**Scale.**")]
+src = chr(10).join(lines)
+old = "and they are the starting point for the running list of Crystal report changes that Jossy Vadakkel asked for on November 2.'))"
+assert src.count(old) == 1
+src = src.replace(old, "and they are the starting point for the running list of Crystal report changes.'))")
+old = "add(bullet('Steps 1 to 3 of the process come from"
+assert src.count(old) == 1
+src = src.replace(old, "add(bullet('**Production and testing.** The current form and rules described here were seen in a test environment (P21Dev or P21BusinessRules). The report file in Production is not the one in P21Dev. Anything marked testing, including the Non-Stock label (SA 58047), has not been released to Production or through user acceptance testing.'))" + chr(10) + old)
 open('build_process_doc_v02.py', 'w', encoding='utf-8').write(src)
 print('patched ok')
