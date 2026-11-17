@@ -128,5 +128,19 @@ rep("add(bullet('Saving a rule in Rule Manager replaces", "add(bullet('The conte
 rep("'Prints: saved PDFs in Documents\\\\Crystal\\\\Order-Ack, rendered and read. The email example is a saved test message read through Outlook.'",
     "'Prints: the two PDFs of order 6134990 saved in the Docs folder (baseline and P21Dev), rendered and read; the earlier Play prints in Documents\\\\Crystal\\\\Order-Ack. The email example is a saved test message read through Outlook.'")
 rep("2026-11-11T21:00:00Z", "2026-11-17T21:00:00Z")
+# --- menu route (Order Acknowledgement Report window), added 11/17 from Mark's P21Dev screenshot
+import re
+def _bump(m):
+    t = m.group(0)
+    return re.sub(r'\d', lambda d: str(int(d.group(0)) + 1), t)
+src = re.sub(r'Figures? \d(?: and \d)?', _bump, src)
+anchor = "add(h4('Step 4 - The Email Order Acknowledgment window opens'))"
+assert src.count(anchor) == 1
+NL = chr(10)
+menu = ("add(h4('Step 3a - Alternative: run it from the menu'))" + NL
+ + "add(body('The acknowledgement can also be run from the menu, in the Order Acknowledgement Report window (Figure 1, shown in P21Dev). The Criteria tab selects the orders: Company ID, Customer ID, Ship To ID, Order Numbers (from and to), Shipping Routes, Zip Code, Required Date and Order Date. The window opens with every range wide open, so enter the order number or numbers to be printed. Sorting By (Ship To Route in the example), Type (Order), Print Quantity and the Transmit Document Links check box follow. The Print Option at the bottom is set to Order Acknowledgement. The Home ribbon has Clear, Close and Schedule.'))" + NL
+ + "add(note('Not tested for this document: whether this route opens the Email Order Acknowledgment window, and so whether the subject rule and the ASAP message act on it. Both rules act on the email window (Step 4), not on the report window. Test it with a real send to our own address, and add the menu path (Open Issue 3).'))" + NL
+ + "add(figure(os.path.join(FIGS, 'fig0.png'), 'Order Acknowledgement Report window in P21Dev', 'Figure 1. The Order Acknowledgement Report window in P21Dev (testing).', cx=4114800))" + NL)
+src = src.replace(anchor, menu + anchor)
 open('build_process_doc_v02.py', 'w', encoding='utf-8').write(src)
 print('patched ok')

@@ -167,11 +167,15 @@ add(h4('Step 2 - Save the order'))
 add(body('P21 assigns the order number when the order is saved. The acknowledgement is produced for that saved order and always covers one order.'))
 add(h4('Step 3 - Choose Order Acknowledgement'))
 add(body('In Order Entry, the Print Options include Order Acknowledgement, with the choice to print, fax or email it. Choose email.'))
+add(h4('Step 3a - Alternative: run it from the menu'))
+add(body('The acknowledgement can also be run from the menu, in the Order Acknowledgement Report window (Figure 1, shown in P21Dev). The Criteria tab selects the orders: Company ID, Customer ID, Ship To ID, Order Numbers (from and to), Shipping Routes, Zip Code, Required Date and Order Date. The window opens with every range wide open, so enter the order number or numbers to be printed. Sorting By (Ship To Route in the example), Type (Order), Print Quantity and the Transmit Document Links check box follow. The Print Option at the bottom is set to Order Acknowledgement. The Home ribbon has Clear, Close and Schedule.'))
+add(note('Not tested for this document: whether this route opens the Email Order Acknowledgment window, and so whether the subject rule and the ASAP message act on it. Both rules act on the email window (Step 4), not on the report window. Test it with a real send to our own address, and add the menu path (Open Issue 3).'))
+add(figure(os.path.join(FIGS, 'fig0.png'), 'Order Acknowledgement Report window in P21Dev', 'Figure 1. The Order Acknowledgement Report window in P21Dev (testing).', cx=4114800))
 add(h4('Step 4 - The Email Order Acknowledgment window opens'))
 add(body('The window shows who the email is From, and boxes for To, Cc, Bcc, Subject and Memo, plus an Attach Files button and a check box that adds the recipient\u2019s name and company to the body. The same window is used for other documents such as packing lists and RMA acknowledgements, and only the title bar changes.'))
 add(body('Just before the window appears, our first business rule notes that this window is for an Order Acknowledgement and which order it is. The later rules need that note because the window itself does not say what it is for.'))
 add(figure(os.path.join(FIGS, 'fig1.png'), 'Email Order Acknowledgment window',
-           'Figure 1. The Email Order Acknowledgment window. The sender and company names are test values.', cx=3200400))
+           'Figure 2. The Email Order Acknowledgment window. The sender and company names are test values.', cx=3200400))
 add(h4('Step 5 - The sender completes the window'))
 add(body('The sender enters the recipient in To, adds Cc or Bcc if wanted, and may type a Subject and a Memo. About one sender in three types a subject (33.2 per cent of 2026 acknowledgements, from the SA 54321 analysis). The other two in three leave it empty.'))
 add(h4('Step 6 - The sender clicks OK'))
@@ -230,7 +234,7 @@ add(table([2300, 3200, 1500, 2800], ['Environment', 'File', 'Size', 'Last saved'
 ]))
 add(body('The Production, P21Play and P21BusinessRules files are byte-for-byte identical (re-checked November 17, 2026), so the banner version is in each of them, Production included. The environment status list still shows SA 53334 as Play only; Open Issue 6 asks that this be confirmed. The P21Dev file is a different file, saved November 17, and is the testing copy this chapter describes. Earlier versions are kept in the ProdCrystalBackup folder beside the live file.'))
 add(h3('What it looks like in P21Dev (testing)'))
-add(body('The table lists what is on each part of the page, from the top of page 1 to the bottom of page 2. Figures 2 and 3, which follow it, are the P21Dev print of order 6134990 (a branch cash-sales account), saved November 17, 2026. Sections 5 to 7 print on the last page.'))
+add(body('The table lists what is on each part of the page, from the top of page 1 to the bottom of page 2. Figures 3 and 4, which follow it, are the P21Dev print of order 6134990 (a branch cash-sales account), saved November 17, 2026. Sections 5 to 7 print on the last page.'))
 add(table([450, 1900, 7450], ['#', 'Section', 'What it shows'], [
     ['1', 'Page header', 'All Surfaces logo with the branch address and phone numbers, the title, and a box with Order Number, Order Date, Expected Delivery Date and Page x of y. The branch block changes with the selling branch (Wood Dale, Sioux Falls, Denver and Naperville appear in our samples). It repeats on every page.'],
     ['2', 'Bill To / Ship To', 'Names, addresses and phone number, and the Customer ID. No Attn or Ordered By line (the standard form prints both).'],
@@ -241,10 +245,10 @@ add(table([450, 1900, 7450], ['#', 'Section', 'What it shows'], [
     ['7', 'ASAP banner', 'Marketing\u2019s "Sign Up Today - allsurfaces.com/asap" image, once, on the last page, directly below the customer notice (SA 53334).'],
     ['8', 'Footer', 'Bar codes, the Document ID (the order number), a revision label (Rev 6 on the P21Dev copy, Rev 5 on the Production file, Rev 1 on every earlier print we have) and the Crystal version stamp.'],
 ]))
-add(figure(os.path.join(FIGS, 'fig2.png'), 'P21Dev Order Acknowledgement page 1', 'Figure 2. P21Dev (testing), page 1. The first line carries the Non-Stock label.'))
-add(figure(os.path.join(FIGS, 'fig3.png'), 'P21Dev Order Acknowledgement page 2', 'Figure 3. P21Dev (testing), page 2: totals, customer notice and the ASAP banner.'))
+add(figure(os.path.join(FIGS, 'fig2.png'), 'P21Dev Order Acknowledgement page 1', 'Figure 3. P21Dev (testing), page 1. The first line carries the Non-Stock label.'))
+add(figure(os.path.join(FIGS, 'fig3.png'), 'P21Dev Order Acknowledgement page 2', 'Figure 4. P21Dev (testing), page 2: totals, customer notice and the ASAP banner.'))
 add(h3('Baseline versus P21Dev: the two printed forms'))
-add(body('Both prints are order 6134990, so the order data is the same and every difference is the form. The baseline is the standard P21 form (stamp 19.1.3681 - 09/23/19). The P21Dev print carries stamp 21.1.4559 - 10/31/21 and Rev 6. Figures 4 and 5 show the baseline.'))
+add(body('Both prints are order 6134990, so the order data is the same and every difference is the form. The baseline is the standard P21 form (stamp 19.1.3681 - 09/23/19). The P21Dev print carries stamp 21.1.4559 - 10/31/21 and Rev 6. Figures 5 and 6 show the baseline.'))
 add(table([1700, 3700, 4400], ['Area', 'Baseline (standard P21)', 'P21Dev (testing)'], [
     ['**Header**', 'An environment tag at top left and a branch address block; logo in the middle. Order box: Order Number, then Order Date and Page side by side.', 'Tag and left address block gone; logo at left with the address beside it. Order box stacked: Order Number, Order Date, **Exp Delivery Date**, Page.'],
     ['**Bill To / Ship To**', 'Bill To includes an Attn line; Ship To includes Ordered By.', 'Both lines are not printed. Names and addresses are the same.'],
@@ -259,8 +263,8 @@ add(table([1700, 3700, 4400], ['Area', 'Baseline (standard P21)', 'P21Dev (testi
     ['**Footer**', 'One bar code. Stamp 19.1.3681 - 09/23/19.', 'Two bar codes. Stamp 21.1.4559 - 10/31/21 and Rev 6.'],
 ]))
 add(body('What a printed form cannot show: formulas, conditional objects that did not trigger on this order, and the query behind the report. For example, the surcharge note is probably controlled by the customer\u2019s surcharge-exemption flag, but this print cannot prove it. The Net Weight field also does not show on this order. The size of the two PDFs of the same order is a clean measure of what the banner costs: 114,120 bytes for the baseline against 233,253 bytes for the P21Dev print.'))
-add(figure(os.path.join(FIGS, 'fig4.png'), 'Baseline Order Acknowledgement page 1', 'Figure 4. Baseline (standard P21), page 1.', cx=4114800))
-add(figure(os.path.join(FIGS, 'fig5.png'), 'Baseline Order Acknowledgement page 2', 'Figure 5. Baseline (standard P21), page 2.', cx=4114800))
+add(figure(os.path.join(FIGS, 'fig4.png'), 'Baseline Order Acknowledgement page 1', 'Figure 5. Baseline (standard P21), page 1.', cx=4114800))
+add(figure(os.path.join(FIGS, 'fig5.png'), 'Baseline Order Acknowledgement page 2', 'Figure 6. Baseline (standard P21), page 2.', cx=4114800))
 add(h3('Evidence from the report files, against the 2015 copy'))
 add(body('The Crystal layout cannot be opened on the work laptop, which has no Crystal Designer. These rows come from the report\u2019s data definition and file history, compared with the 2015 stand-in file on the file server. They confirm and explain some of the differences above.'))
 add(table([2300, 3300, 4200], ['Difference from the 2015 baseline copy', 'Evidence', 'What it appears to do'], [
