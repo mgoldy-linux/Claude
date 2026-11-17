@@ -38,7 +38,7 @@
 Note: `rma_flag = 'Y'` has no grid row (P21 adds it for type 15). Same as Prod alerts 9/20/22. Do not hand-edit the where_clause in SQL; the client rebuilds it from the grid on every save.
 
 ## Deploy steps (Prod) — dark first, then one save to go live
-0. **Before touching Prod:** Jessica confirms (a) servicerecovery@allsurfaces.com accepts internal mail, (b) fire on RMA creation only, (c) reason codes are final. Tell Tony/Jossy a new Prod alert is going in.
+0. **Before touching Prod:** Jessica confirms (a) fire on RMA creation only, (b) one email per RMA listing all items. (servicerecovery@ receiving internal mail is already known by Mark; the reason-code list was given by Jessica.) Tell Tony/Jossy a new Prod alert is going in.
 1. Run the filter-bit check script on Prod (read-only). Q2 = 0 rows.
 2. Alert Maintenance in Prod: create the alert per the table above, status **Inactive**, recipient **mgoldyn@allsurfaces.com only** (To). Save.
 3. Read-only SQL check on Prod: where_clause text and the 2 grid rows match the table; `alert_message.sender_email_address` IS NULL; one recipient. Keep the result.
