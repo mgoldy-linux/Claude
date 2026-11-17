@@ -152,5 +152,28 @@ src = src.replace(old, "and they are the starting point for the running list of 
 old = "add(bullet('Steps 1 to 3 of the process come from"
 assert src.count(old) == 1
 src = src.replace(old, "add(bullet('**Production and testing.** The current form and rules described here were seen in a test environment (P21Dev or P21BusinessRules). The report file in Production is not the one in P21Dev. Anything marked testing, including the Non-Stock label (SA 58047), has not been released to Production or through user acceptance testing.'))" + chr(10) + old)
+# --- Overview for a new employee; change list moves to Appendix A (11/17)
+NL = chr(10)
+L = src.split(NL)
+a = next(i for i,l in enumerate(L) if l.startswith("add(h3('At a glance"))
+b = next(i for i,l in enumerate(L) if l.startswith("add(h3('Objectives'))"))
+table_block = L[a+1:b]
+del L[a:b]
+# rewrite the three Overview paragraphs
+o = next(i for i,l in enumerate(L) if l.startswith("add(h2('Overview'))"))
+e = next(i for i,l in enumerate(L) if l.startswith("add(h3('Objectives'))"))
+new_over = [
+ "add(body('An Order Acknowledgement is the confirmation we email to a customer after their order has been entered in Prophet 21 (P21). It is a PDF that shows what we have recorded: who the order is for, what was ordered, when we expect to deliver it, and what it will cost.'))",
+ "add(body('This document is for anyone who wants to understand how it works. It follows one acknowledgement from start to finish: the steps a person follows in P21, what is in the email that carries it, and what is printed on the report. Each part says what is standard P21 and what All Surfaces has added.'))",
+ "add(body('We have added three things to the standard P21 process: a customized report layout, a short sign-up message in the email, and a subject line that is filled in with the customer\u2019s PO number and job name when the sender leaves it empty. The steps a person follows are the same as standard. The complete list of changes is in Appendix A.'))",
+]
+L[o+1:e] = new_over
+src = NL.join(L)
+ap = "# ---- Appendix" + NL + "add(h2('Appendix - Technical Reference'))"
+assert src.count(ap) == 1
+appA = ("add(h2('Appendix A - List of Changes'))" + NL
+        + "add(body('What is standard P21 and what is ours, one row for each piece of the process.'))" + NL
+        + NL.join(table_block) + NL)
+src = src.replace(ap, "# ---- Appendix A" + NL + appA + "# ---- Appendix B" + NL + "add(h2('Appendix B - Technical Reference'))")
 open('build_process_doc_v02.py', 'w', encoding='utf-8').write(src)
 print('patched ok')

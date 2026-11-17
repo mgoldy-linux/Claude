@@ -124,16 +124,9 @@ add(table([4900, 4900], ['Name', 'Position'], [
 
 # ---- Overview
 add(h2('Overview'))
-add(body('An Order Acknowledgement is the confirmation we email to a customer after their order has been entered in Prophet 21 (P21). It is a PDF that shows what we have recorded: who the order is for, what was ordered, when we expect to deliver it, and what it will cost. This document puts three things in one place: the steps a person follows in P21 to create and send one, what is in the email that carries it, and what is on the report itself.'))
-add(body('Throughout, it marks every place where what we do differs from standard P21. Those are the places that have to be re-checked whenever P21 is upgraded or a test environment is refreshed, and they are the starting point for the running list of Crystal report changes.'))
-add(body('We have changed three things. The report itself has been customized several times since at least December 2024. Marketing\u2019s ASAP sign-up message is added to the body of the email (SA 53475) and is also printed as a banner on the last page of the report (SA 53334). A new business rule fills in the subject line with the customer\u2019s PO number and Job name (SA 54321). The steps a person follows have not changed.'))
-add(h3('At a glance: what is standard and what is ours'))
-add(table([1500, 2250, 3000, 1150, 1900], ['Piece', 'Standard P21', 'What we changed', 'Ticket', 'Where it stands'], [
-    ['**Steps in P21**', 'Enter the order, choose Order Acknowledgement, complete the email window, click OK.', 'Nothing. No step was added or removed.', '-', '-'],
-    ['**Report (PDF)**', 'The ACKNOWLEDGEMENTS report that ships with P21.', 'A customized copy, ACKNOWLEDGEMENTS_user, with extra data fields, surcharge handling, a customer notice and the ASAP banner. The P21Dev copy also prints a Non-Stock label (testing). See The Report.', 'SA 53334 (banner), SA 58047 (Non-Stock label). Others not recorded.', 'Production, P21Play and P21BusinessRules hold the same file (banner, Rev 5). P21Dev holds a newer testing copy (Rev 6, Non-Stock label).'],
-    ['**Email body**', 'Recipient line, the sender\u2019s memo, the sender\u2019s signature.', 'The ASAP sign-up message is added after the sender\u2019s memo. Order Acknowledgements only.', 'SA 53475', 'Verified in P21Play on August 26. Production registration not confirmed.'],
-    ['**Email subject**', '"All Surfaces - Acknowledgement# 6109021" plus anything the sender types.', 'Adds the PO number and Job name when the sender typed nothing.', 'SA 54321', 'Verified by a real send in P21BusinessRules on November 16. Testing only; not in Production.'],
-]))
+add(body('An Order Acknowledgement is the confirmation we email to a customer after their order has been entered in Prophet 21 (P21). It is a PDF that shows what we have recorded: who the order is for, what was ordered, when we expect to deliver it, and what it will cost.'))
+add(body('This document is for anyone who wants to understand how it works. It follows one acknowledgement from start to finish: the steps a person follows in P21, what is in the email that carries it, and what is printed on the report. Each part says what is standard P21 and what All Surfaces has added.'))
+add(body('We have added three things to the standard P21 process: a customized report layout, a short sign-up message in the email, and a subject line that is filled in with the customer’s PO number and job name when the sender leaves it empty. The steps a person follows are the same as standard. The complete list of changes is in Appendix A.'))
 add(h3('Objectives'))
 add(bullet('Show, in one document, how an Order Acknowledgement goes from an entered order to the customer\u2019s inbox.'))
 add(bullet('Show exactly what differs from standard P21, so it can be re-tested after an upgrade or a refresh.'))
@@ -348,8 +341,17 @@ add(table([400, 4600, 4800], ['#', 'Question', 'Answer'], [
     ['2', 'Are acknowledgements printed or faxed?', 'No. All are emailed (check of November 2, 2026).'],
 ]))
 
-# ---- Appendix
-add(h2('Appendix - Technical Reference'))
+# ---- Appendix A
+add(h2('Appendix A - List of Changes'))
+add(body('What is standard P21 and what is ours, one row for each piece of the process.'))
+add(table([1500, 2250, 3000, 1150, 1900], ['Piece', 'Standard P21', 'What we changed', 'Ticket', 'Where it stands'], [
+    ['**Steps in P21**', 'Enter the order, choose Order Acknowledgement, complete the email window, click OK.', 'Nothing. No step was added or removed.', '-', '-'],
+    ['**Report (PDF)**', 'The ACKNOWLEDGEMENTS report that ships with P21.', 'A customized copy, ACKNOWLEDGEMENTS_user, with extra data fields, surcharge handling, a customer notice and the ASAP banner. The P21Dev copy also prints a Non-Stock label (testing). See The Report.', 'SA 53334 (banner), SA 58047 (Non-Stock label). Others not recorded.', 'Production, P21Play and P21BusinessRules hold the same file (banner, Rev 5). P21Dev holds a newer testing copy (Rev 6, Non-Stock label).'],
+    ['**Email body**', 'Recipient line, the sender\u2019s memo, the sender\u2019s signature.', 'The ASAP sign-up message is added after the sender\u2019s memo. Order Acknowledgements only.', 'SA 53475', 'Verified in P21Play on August 26. Production registration not confirmed.'],
+    ['**Email subject**', '"All Surfaces - Acknowledgement# 6109021" plus anything the sender types.', 'Adds the PO number and Job name when the sender typed nothing.', 'SA 54321', 'Verified by a real send in P21BusinessRules on November 16. Testing only; not in Production.'],
+]))
+# ---- Appendix B
+add(h2('Appendix B - Technical Reference'))
 add(body('For IT reference only. Nothing in this appendix is needed in order to review this document.'))
 add(para('HeadingBar')); add(para('Heading3', 'Components'))
 add(table([2800, 2600, 4400], ['Component', 'Type', 'Purpose'], [
