@@ -2,6 +2,8 @@
 
 > Updated 2026-10-09. **Built and tested on Play/Training; NOT deployed to Prod.** 10/9: SFTP connection + test put proven from ASWEB1 (key-only Serv-U user `SalesRepExport`, RSA key); the script's upload step is now `sftp.exe` + key and SQL auth can use the `orosvc` credential file - both written 10/9, **offline-tested only, not yet run against the server.** Parked - Mark to resume.
 >
+> **Update 2026-11-18 - documentation:** three private Confluence drafts in Business Apps (How to run Export-SalesRepSftp.ps1; How to set up a Sales Rep Export scheduled task; P21 to Oro Sales Rep Export overview) plus a local copy of the run page in `Docs\Confluence-How-To-Run-Export-SalesRepSftp.md`. Not published; task names other than Stage and the Prod registration are unverified.
+>
 > **Companion files (10/9):** `Deploy-Guides\SA-55980-ASWEB1-sftp-test-guide.md` (session steps), `C:\PowerShell-Scripts\Export-SQL\Test-SftpKeySetup.ps1` (key/connection/upload/drill tests), `C:\PowerShell-Scripts\Export-SQL\New-SalesRepSqlCredential.ps1` (DPAPI `orosvc` credential file, run as the job account), `Sql-Scripts\SalesReps\Check-SA55980-Departed-Reps-And-Deleted-Customers.sql` (Matt's departed-rep question).
 >
 > **Facts learned 10/9:** Serv-U 15.5.4.108 accepts RSA/ECDSA, not ed25519 -> RSA 4096. The `tneuman` account requires key AND password (unusable unattended); `SalesRepExport` is key-only. sftp options go before user@host; `-i` takes the next word as its path. The 10/2 Play-Dev export was left in `/Dev/SalesRepImport/` by the test put - delete it and check Oro Dev did not ingest it.

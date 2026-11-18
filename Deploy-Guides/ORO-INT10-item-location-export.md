@@ -1,5 +1,7 @@
 # Deployment Guide — ORO_INT10 P21 to Oro Item Location Detail export
 
+> **Update 2026-11-18 - documentation:** one-page Confluence draft "P21 to Oro Item Location Export" (private, Business Apps, not published). Daily-vs-monthly wording and the Prod task registration still need confirming.
+>
 > DRAFT, v1.1 of Matt's requirements. Columns may still change; run frequency (daily vs monthly) undecided.
 
 ## Artifact(s)
