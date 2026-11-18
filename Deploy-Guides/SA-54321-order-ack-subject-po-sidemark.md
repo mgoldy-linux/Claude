@@ -1090,3 +1090,8 @@ a dropped `form_type` breaks both silently.
 - **P21Dev: NOT done.** 163 and 164 registered, subject rule missing, Dev share behind (flag DLL 8/4), `document_nos` column unverified. Steps: check `COL_LENGTH('dbo.asi_email_context_flag','document_nos')`, run `Create-asi-email-context-flag.sql` on Dev only, copy the 3 DLLs, register the subject rule, restart the client, real send.
 - **Dev blocker:** an Order Ack send fails inside Crystal - `{HDRXXXXDEF.CUSTOMER_UD_SURCHARGES_EXEMPT}` unknown. Likely stale Dev xsd / `customer_ud` setup (unproven). Resolve before testing on Dev.
 - Prod: still PO-only build in Play/Prod; nothing here is approved for Prod.
+
+## Status 2026-11-17 (Dev)
+- Mark: the 11/16 Dev send failure was a bad form; he copied the BRR Order Ack form into Dev and the email works. Not re-audited by me: Dev registration of the subject rule (multi-row, Sync, `cb_ok` + `subject` + `company_id`), the 3 DLL versions on the Dev share (flag 1.0.0.3, close_diag 1.0.0.8, subject 1.1.0.1) and `COL_LENGTH('dbo.asi_email_context_flag','document_nos')`.
+- Dev's `ACKNOWLEDGEMENTS_user.rpt` is a testing copy with the SA 58047 Non-Stock label; do not copy it to BRR/Prod without that ticket's approval. Prod/Play/BRR still hold the identical 4,274,688-byte file.
+- Process document v0.2 (`Docs\Order-Acknowledgement-Process-Document-v0.2.docx`) built from Dev; not sent.
