@@ -200,6 +200,22 @@ New questions:
 60. Escalation, waiting period and Ops-region config were abandoned: confirm with business that no timeout/escalation
     is expected (the view cannot provide it).
 
+## From Tracy Wendt's 11/11 status email (read 11/18)
+Facts: no plan-date change; RSM/ROM requirements aligned with SoftServe, impact to timing AND project cost being
+evaluated (leadership meeting likely week of 11/16); approval functionality built/testable 11/20; SoftServe known-defect
+fixes due 11/20; Price Manager UAT (no approvals) from ~11/13; PIQ/Reporting UAT through 11/13; first SoftServe-to-ASI
+KT meeting 11/4; "Pilot Lite" go-live test group; Zilliant rebranding to Compass; internal review of SoftServe user
+guides for transfer to ASI SOP; latest First-of-Library data pushed to BRR for UAT. Final UAT / go-live / hypercare = TBD.
+
+New questions:
+61. Cost impact of the RSM/ROM change: what did leadership decide, and does it change who owns ALLSURF-773/774/775?
+62. What are the new Final UAT, go-live and hypercare dates now that 11/17 and 11/24 have passed?
+63. "Pilot Lite": which users/branches, and who prepares their P21 data and Customer/Approver view rows?
+64. Approval functionality is due 11/20: who deploys it to UAT (BRR) and runs the Deploy to UAT pipeline? Is IT told first?
+65. Rebrand to Compass: do service names, Seq/alert text, email subjects or Confluence/Azure names change?
+66. User guides -> ASI SOP: does IT own any of it, and where do the final versions live?
+67. Technical hand-off meetings (Price Manager, Tableau): when are they, and is IT expected to attend?
+
 ## Not yet reviewed
 - Confluence: Solution Design Document (.docx attachment - needs download approval), Functional Requirements >
   Integration, Reporting, User Guides, Roadmap, Price Manager, Price IQ; "Unified Customer Assignments Approval Flow";
