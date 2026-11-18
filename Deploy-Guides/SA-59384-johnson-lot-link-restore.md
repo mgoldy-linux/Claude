@@ -6,6 +6,9 @@
 - `Sql-Scripts/Inventory/SA59384-Johnson-Receipt-Bin-Trace.sql` - read-only trace (receipts, on-hand vs bins, bin + lot-link audit timeline)
 - `Sql-Scripts/Inventory/SA59384-Johnson-Restore-PREVIEW.sql` - read-only preview + scan for spaced lot codes (section E)
 - `Sql-Scripts/Inventory/SA59384-Johnson-Restore-APPLY.sql` - the repair; `@commit = 0` = dry run (rolls back), `1` = commit
+- `Sql-Scripts/Inventory/Check-Loc342-Inventory-Integrity-ReadOnly.sql` - read-only integrity check for one location (5 checks; all should be empty)
+- `Sql-Scripts/Inventory/Trace-Loc342-Check1-Gaps-ReadOnly.sql` - read-only trace of on-hand vs bin gaps (transactions + bin/link audits since 9/1)
+- `C:\PowerShell-Scripts\SQL\Check-Inventory-Integrity.ps1` - PowerShell version of the check; prompts for location id + environment; Launch Menu > P21 (PowerShell-Scripts repo e06b2e4). Parse-checked only, not yet run.
 - Ticket: SA 59384
 
 ## Target environments
@@ -27,7 +30,8 @@ Done 2026-11-17 09:03:58 by Mark (SSMS). Rebuild run 5536 afterwards: VIETNAM 84
 ## Verification
 - P21 Bin Movement (Lot/Bin tab): JOHFM18209 H15A/H18A/H21E 40 CT each (19.12 SF/CT), total 161 CT = on-hand. Checked.
 - Trace script section 2: on_hand_minus_bins = 0 for all three items. NOT re-run after the rebuild.
-- Next morning after the ~3:40 AM job: Trace section 4 - no new `sqlsvc` rows zeroing the renamed links. NOT yet checked.
+- Next morning after the ~3:40 AM job (11/18): integrity check on Prod loc 342 - Johnson items clean, renamed/added links intact. DONE (inferred from the check output, not the audit table).
+- The same check flagged other gaps (JOHFM18205, JOHBVS19409, CON72005121, MDPCM1750HSI12/HTI12, FOPDR) - not part of this fix, not acted on.
 
 ## Rollback
 - Per-row before-values are in the script's BEFORE result sets and `C:\_P25\SA59384-before-rebuild-snapshot-2026-11-17.txt`. Rolling back the restore means setting the renamed rows' lot_cd back to the spaced value (not recommended - the nightly job zeroes them) and inv_bin H15A/H18A to 0. The rebuild's header change has no automatic undo.
