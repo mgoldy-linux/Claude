@@ -216,6 +216,36 @@ New questions:
 66. User guides -> ASI SOP: does IT own any of it, and where do the final versions live?
 67. Technical hand-off meetings (Price Manager, Tableau): when are they, and is IT expected to attend?
 
+## From Tracy's 11/18 email + the Azure DevOps walk-through (11/19)
+Facts: timeline extended ~3 weeks. Approval workflow done 11/20, demo 11/24; SIT 11/23-11/27; Final UAT 11/30-12/18;
+Go-live 12/21-12/25; Hypercare 2 weeks, 12/28-1/8/27 (PDF table says "4-weeks" and "1/8/26" - typos). Cost not mentioned.
+PDF also lists: prove First of Libraries in P21 Prod; independent contractor for the Current Price comparison report;
+IT Project Launch Readiness review; pilot kickoff held (Jim Geerling, Tyler Priewe).
+Azure DevOps (read-only look 11/19): Deploy to UAT is run MANUALLY, every run so far; 11/16 run #DeployUAT-20261116.2
+(PR 86 "773-new-entity-customer-approval", 40 s) shown as run by Oleksandr Barabanov. ~2-3 UAT deploys a week since 11/2.
+Steps: download, stop service, archive current version, clean folder, deploy, patch appsettings, grant service-account
+Modify, start service. Mark has Stakeholder access (may not be able to run).
+
+New questions:
+68. Who is allowed to run Deploy to UAT today, and who should once ASI owns it? What approval is required first?
+69. Written procedure for a UAT deploy, and who tells the UAT testers before it happens? (Deploys hit BRR 2-3 times a week.)
+70. Add Environments approvals on UAT and Prod so a run waits for sign-off? Who approves?
+71. PR 86 (ALLSURF-773) is already in UAT: does BRR have the view it expects (`asi_view_zilliant_customer`)? Who checks?
+72. The approval build is due 11/20 with a 11/24 demo and SIT 11/23-11/27: who deploys it to UAT, and when?
+73. "Prove First of Libraries work in P21 Prod": who does this and when, and does it touch Prod data/DynaChanges?
+74. The independent contractor for the Current Price comparison report: what P21 / data access do they need, and who grants it?
+75. IT Project Launch Readiness review: when, who attends, and what does IT have to show (Prod pipeline, monitoring, support)?
+76. Go-live is 12/21-12/25 (Christmas week) with a 2-week hypercare to 1/8: who is on call and who covers the holiday?
+77. CONFIRMED 11/19: Mark's Stakeholder access cannot open Repos: `/_git` returns "TF400409: You do not have licensing rights to
+    access this feature: Code". Mark needs Basic access (Jossy/Tina or the org admin) to read or clone `p21-zilliant-sync`,
+    see Artifacts packages, and likely Environments. Who requests it, and can it be done before the next handoff session?
+    Note: the project has two repos - `Zilliant` (empty) and `p21-zilliant-sync` (the code); the picker defaults to the empty one.
+78. A green pipeline run only proves the install worked: how do we confirm the sync itself ran OK (Seq, `stg.PriceChangeAudit`)?
+79. Azure Artifacts feeds `Releases` and `AllSurfaces` both show "No packages in feed" for Mark (11/19, Stakeholder access).
+    Is that an access limit, or are releases not published there at all? The UAT deploy downloads a pipeline artifact
+    (`buildPipeline/<run>`), not a Universal Package. Where do release builds actually live, and is the Confluence
+    "Releases feed / p21-zilliant-sync" text still accurate?
+
 ## Not yet reviewed
 - Confluence: Solution Design Document (.docx attachment - needs download approval), Functional Requirements >
   Integration, Reporting, User Guides, Roadmap, Price Manager, Price IQ; "Unified Customer Assignments Approval Flow";
