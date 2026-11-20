@@ -140,43 +140,39 @@ add(body('The Order Acknowledgement report as P21 supplies it, before anyone at 
 add(h5('CRYSTAL REPORT'))
 add(body('The file that draws the acknowledgement. P21 runs it for the order and produces the PDF that is attached to the email.'))
 add(h5('BUSINESS RULE'))
-add(body('A small program that P21 runs at a set moment, for example when the OK button on the email window is clicked. Business rules are how we change the email without changing P21 itself.'))
+add(body('A small program that P21 runs at a set moment, for example when the OK button on the email window is clicked. Business rules are how we change email without changing P21 itself.'))
 add(h3('Assumptions'))
-add(bullet('Every acknowledgement is emailed. The Print and Fax choices exist in P21 but the November 2 check found no use of them.'))
+add(bullet('Every acknowledgement is emailed. The Print and Fax choices exist in P21 but the check found no use of them.'))
 add(bullet('**The baseline is a print of the standard P21 form** (order 6134990, saved November 17, 2026). Its version stamp, 19.1.3681 - 09/23/19, comes from P21. The standard report file itself is not on the file server (the only copy without the _user suffix is a 2015 file), so the comparison is of the two printed forms, not of the Crystal files; see Open Issue 2.'))
-add(bullet('The saved sample PDFs were printed from test orders. A feature that is missing from one sample may simply have had no data on that order (the Job Name on order 6134990 is blank, for example), so the history table says "first seen", not "first built".'))
-add(bullet('**Production and testing.** The current form and rules described here were seen in a test environment (P21Dev or P21BusinessRules). The report file in Production is not the one in P21Dev. Anything marked testing, including the Non-Stock label (SA 58047), has not been released to Production or through user acceptance testing.'))
-add(bullet('Steps 1 to 3 of the process come from the 2016 Order Entry Navigation procedure and need current screenshots (Open Issue 3). Steps 4 to 8 were observed during the SA 53475 and SA 54321 testing.'))
 
 # ---- Steps in P21
 add(h2('The Steps in P21'))
-add(body('This is the whole path from an entered order to an email in the customer\u2019s inbox. Our business rules act at steps 4 and 6. Everything else is standard P21, and nobody has to do anything different.'))
+add(body('The process starts once the order has been entered and saved, and the user wants to send the acknowledgement; entering the order is not covered here. This is the whole path from that point to an email in the customer\u2019s inbox. Our business rules act at steps 2 and 4. Everything else is standard P21, and nobody has to do anything different.'))
 add(para('HeadingBar')); add(para('Heading3', 'Step by step'))
-add(note('Steps 1 to 3 are taken from the 2016 Order Entry Navigation procedure and still need current screenshots, desktop and web. The email is reported to work from both the desktop and web clients; that was not tested for this document.'))
-add(h4('Step 1 - Open Order Entry'))
-add(body('In the Order Processing module, open the Transaction menu and choose Orders. Enter the customer and ship-to, the customer\u2019s PO number, the Job name (the Sidemark), and the items. The PO number is required for some customers and not others; it is a setting on the customer record in Customer Maintenance. The Job name is optional free text.'))
-add(h4('Step 2 - Save the order'))
-add(body('P21 assigns the order number when the order is saved. The acknowledgement is produced for that saved order and always covers one order.'))
-add(h4('Step 3 - Choose Order Acknowledgement'))
+add(h4('Step 1 - Choose Order Acknowledgement'))
 add(body('In Order Entry, the Print Options include Order Acknowledgement, with the choice to print, fax or email it. Choose email.'))
-add(h4('Step 3a - Alternative: run it from the menu'))
-add(body('The acknowledgement can also be run from the menu, in the Order Acknowledgement Report window (Figure 1, shown in P21Dev). The Criteria tab selects the orders: Company ID, Customer ID, Ship To ID, Order Numbers (from and to), Shipping Routes, Zip Code, Required Date and Order Date. The window opens with every range wide open, so enter the order number or numbers to be printed. Sorting By (Ship To Route in the example), Type (Order), Print Quantity and the Transmit Document Links check box follow. The Print Option at the bottom is set to Order Acknowledgement. The Home ribbon has Clear, Close and Schedule.'))
-add(note('Not tested for this document: whether this route opens the Email Order Acknowledgment window, and so whether the subject rule and the ASAP message act on it. Both rules act on the email window (Step 4), not on the report window. Test it with a real send to our own address, and add the menu path (Open Issue 3).'))
+add(h4('Step 1a - Alternative: run it from the menu'))
+add(body('The acknowledgement can also be sent from the menu, in the Order Acknowledgement Report window (Figure 1, shown in P21Dev). To email it:'))
+add(bullet('**Order Numbers.** Enter the order number in both From and To. The window opens with every range wide open, so a range left as it is would select far more than one order.'))
+add(bullet('**Order Date.** Both boxes open on today’s date. Move the From date back to before the order was entered, or the order is not selected.'))
+add(bullet('**Leave the rest as it opens:** Sorting By (Ship To Route), Type (Order), Print Quantity (1) and Transmit Document Links (unchecked). The Print Option at the bottom is Order Acknowledgement.'))
+add(bullet('**Click E-Mail** in the Services group on the right of the Home ribbon (next to Export Excel, Fax and Print). The Fax and Print buttons are the other ways to send it; the usage check found them unused.'))
+add(note('Not tested for this document: that the Email Order Acknowledgment window then opens, and so that the subject rule and the ASAP message act on it. Both rules act on the email window (Step 2), not on the report window. Test it with a real send to our own address, and add the menu path (Open Issue 3).'))
 add(figure(os.path.join(FIGS, 'fig0.png'), 'Order Acknowledgement Report window in P21Dev', 'Figure 1. The Order Acknowledgement Report window in P21Dev (testing).', cx=4114800))
-add(h4('Step 4 - The Email Order Acknowledgment window opens'))
+add(h4('Step 2 - The Email Order Acknowledgment window opens'))
 add(body('The window shows who the email is From, and boxes for To, Cc, Bcc, Subject and Memo, plus an Attach Files button and a check box that adds the recipient\u2019s name and company to the body. The same window is used for other documents such as packing lists and RMA acknowledgements, and only the title bar changes.'))
 add(body('Just before the window appears, our first business rule notes that this window is for an Order Acknowledgement and which order it is. The later rules need that note because the window itself does not say what it is for.'))
 add(figure(os.path.join(FIGS, 'fig1.png'), 'Email Order Acknowledgment window',
            'Figure 2. The Email Order Acknowledgment window. The sender and company names are test values.', cx=3200400))
-add(h4('Step 5 - The sender completes the window'))
+add(h4('Step 3 - The sender completes the window'))
 add(body('The sender enters the recipient in To, adds Cc or Bcc if wanted, and may type a Subject and a Memo. About one sender in three types a subject (33.2 per cent of 2026 acknowledgements, from the SA 54321 analysis). The other two in three leave it empty.'))
-add(h4('Step 6 - The sender clicks OK'))
+add(h4('Step 4 - The sender clicks OK'))
 add(body('This is the last moment at which anything can be changed, so both email business rules act here:'))
 add(bullet('**Subject rule (SA 54321).** If the subject is empty, it adds the PO number and Job name. If the sender typed anything, it does nothing.'))
 add(bullet('**ASAP message (SA 53475).** It adds the sign-up message to the end of the memo, for Order Acknowledgements only.'))
-add(h4('Step 7 - P21 produces the PDF'))
+add(h4('Step 5 - P21 produces the PDF'))
 add(body('P21 runs the customized Crystal report for the order and names the file OrdAck followed by the order number, for example OrdAck6062410.pdf. This is done by a P21 scheduled job. While testing the banner (SA 53334) a report that did not fit its page made the job retry 40 times and stop, and no email was sent, so a report change can stop emails and must be tested with a real send.'))
-add(h4('Step 8 - P21 sends the email'))
+add(h4('Step 6 - P21 sends the email'))
 add(body('P21 builds the message and sends it through the mail server. The customer receives the subject, the body and the PDF described in The Email.'))
 
 # ---- The Email
@@ -197,7 +193,7 @@ add(note('Body: [recipient name and company]  /  [the sender\u2019s memo]  /  Si
 add(note('Attachment: OrdAck6062152.pdf'))
 add(body('In the test environments P21 puts a stamp such as "** Play 20260803 **" in front of the company name. It does not appear in Production, where the subject begins "All Surfaces -".'))
 add(h3('The Subject Line Business Rule (SA 54321)'))
-add(body('The business rule adds the customer\u2019s PO number and Job name to the subject so a customer or territory manager can search a mailbox for a number they recognize. It was reviewed with Jossy Vadakkel and Chad Skelton on November 2, 2026. The complete design, the examples, the test cases and the open decisions are in the requirements document, SA-54321-Order-Ack-Subject-Requirements-v1.0.docx (version 1.4). In summary, it applies five rules in order and the first that applies decides what happens.'))
+add(body('The business rule adds the customer\u2019s PO number and Job name to the subject so a customer or territory manager can search a mailbox for a number they recognize. It was reviewed with Jossy Vadakkel and Chad Skelton. The complete design, the examples, the test cases and the open decisions are in the requirements document, SA-54321-Order-Ack-Subject-Requirements-v1.0.docx (version 1.4). In summary, it applies five rules in order and the first that applies decides what happens.'))
 add(table([1100, 8700], ['Rule', 'What happens'], [
     ['**Rule 5**', 'If the order\u2019s source location is 281 (Shag Tools), do nothing. This is checked before every other rule and was requested by Tina Thousand.'],
     ['**Rule 1**', 'If the sender typed anything in the subject, do nothing. What was typed is what the customer receives.'],
@@ -325,7 +321,7 @@ add(para('HeadingBar')); add(para('Heading3', 'Open Issues'))
 add(table([400, 5200, 4200], ['#', 'Issue', 'What is needed'], [
     ['1', 'The standard report file is not on the file server; the baseline is a print of it.', 'Optional: obtain the standard ACKNOWLEDGEMENTS.rpt from Epicor so the formulas can be compared too.'],
     ['2', 'No Crystal Designer on this laptop, so formulas and the report\u2019s query text were not compared. The kb_, js_ and ds_ check covers the data definition only.', 'Compare in Designer, or accept the print comparison.'],
-    ['3', 'Steps 1 to 3 come from a 2016 procedure.', 'Replace with current desktop and web screenshots of Order Entry and Print Options.'],
+    ['3', 'Step 1 (choosing Order Acknowledgement in Order Entry) has no current screenshot, and Step 1a has no menu path.', 'Add a screenshot of the Print Options in Order Entry and the menu path to the Order Acknowledgement Report window.'],
     ['4', 'Ticket numbers for the report changes of 2024 and 2025 are not recorded in the Work-Log or the deployment guides.', 'Business Applications or Jossy to supply them from SysAid.'],
     ['5', 'SA 53475 (ASAP message): both DLLs are in Production, identical to P21Play, but whether the rules are registered and enabled there was not checked. The Production database was not read for this document.', 'Confirm the registration in Production before this document says it is live.'],
     ['6', 'SA 53334 (banner): the environment status list says P21Play only, but the file in Production is identical to the P21Play file.', 'Confirm Matt Munson\u2019s approval and when it went to Production; correct the status list and the Work-Log.'],
@@ -338,14 +334,14 @@ add(h3('Closed Issues'))
 add(table([400, 4600, 4800], ['#', 'Question', 'Answer'], [
     ['1', 'Is the report the same in Production, P21Play and P21BusinessRules?', 'Yes. Byte-identical, re-checked November 17, 2026 (file hash begins A937E9D0). P21Dev differs (FA1BEFD9).'],
     ['3', 'Is there a baseline to compare with?', 'Yes, as a print of the standard form, order 6134990, saved November 17, 2026.'],
-    ['2', 'Are acknowledgements printed or faxed?', 'No. All are emailed (check of November 2, 2026).'],
+    ['2', 'Are acknowledgements printed or faxed?', 'No. All are emailed (checked).'],
 ]))
 
 # ---- Appendix A
 add(h2('Appendix A - List of Changes'))
 add(body('What is standard P21 and what is ours, one row for each piece of the process.'))
 add(table([1500, 2250, 3000, 1150, 1900], ['Piece', 'Standard P21', 'What we changed', 'Ticket', 'Where it stands'], [
-    ['**Steps in P21**', 'Enter the order, choose Order Acknowledgement, complete the email window, click OK.', 'Nothing. No step was added or removed.', '-', '-'],
+    ['**Steps in P21**', 'Choose Order Acknowledgement, complete the email window, click OK.', 'Nothing. No step was added or removed.', '-', '-'],
     ['**Report (PDF)**', 'The ACKNOWLEDGEMENTS report that ships with P21.', 'A customized copy, ACKNOWLEDGEMENTS_user, with extra data fields, surcharge handling, a customer notice and the ASAP banner. The P21Dev copy also prints a Non-Stock label (testing). See The Report.', 'SA 53334 (banner), SA 58047 (Non-Stock label). Others not recorded.', 'Production, P21Play and P21BusinessRules hold the same file (banner, Rev 5). P21Dev holds a newer testing copy (Rev 6, Non-Stock label).'],
     ['**Email body**', 'Recipient line, the sender\u2019s memo, the sender\u2019s signature.', 'The ASAP sign-up message is added after the sender\u2019s memo. Order Acknowledgements only.', 'SA 53475', 'Verified in P21Play on August 26. Production registration not confirmed.'],
     ['**Email subject**', '"All Surfaces - Acknowledgement# 6109021" plus anything the sender types.', 'Adds the PO number and Job name when the sender typed nothing.', 'SA 54321', 'Verified by a real send in P21BusinessRules on November 16. Testing only; not in Production.'],

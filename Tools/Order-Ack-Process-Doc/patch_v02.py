@@ -217,5 +217,20 @@ r("(check of November 2, 2026)", "(checked)")
 r(" It was reviewed with Jossy Vadakkel and Chad Skelton on November 2, 2026.", " It was reviewed with Jossy Vadakkel and Chad Skelton.")
 r("['3', 'Steps 1 to 3 come from a 2016 procedure.', 'Replace with current desktop and web screenshots of Order Entry and Print Options.']",
   "['3', 'Step 1 (choosing Order Acknowledgement in Order Entry) has no current screenshot, and Step 1a has no menu path.', 'Add a screenshot of the Print Options in Order Entry and the menu path to the Order Acknowledgement Report window.']")
+# --- Step 1a directions for the email route (Mark's 11/20 screenshot with the E-Mail button)
+L = src.split(chr(10))
+i = next(k for k,l in enumerate(L) if l.startswith("add(body('The acknowledgement can also be run from the menu"))
+j = next(k for k,l in enumerate(L) if l.startswith("add(note('Not tested for this document: whether this route"))
+assert j == i + 1
+new = [
+ "add(body('The acknowledgement can also be sent from the menu, in the Order Acknowledgement Report window (Figure 1, shown in P21Dev). To email it:'))",
+ "add(bullet('**Order Numbers.** Enter the order number in both From and To. The window opens with every range wide open, so a range left as it is would select far more than one order.'))",
+ "add(bullet('**Order Date.** Both boxes open on today\u2019s date. Move the From date back to before the order was entered, or the order is not selected.'))",
+ "add(bullet('**Leave the rest as it opens:** Sorting By (Ship To Route), Type (Order), Print Quantity (1) and Transmit Document Links (unchecked). The Print Option at the bottom is Order Acknowledgement.'))",
+ "add(bullet('**Click E-Mail** in the Services group on the right of the Home ribbon (next to Export Excel, Fax and Print). The Fax and Print buttons are the other ways to send it; the usage check found them unused.'))",
+ "add(note('Not tested for this document: that the Email Order Acknowledgment window then opens, and so that the subject rule and the ASAP message act on it. Both rules act on the email window (Step 2), not on the report window. Test it with a real send to our own address, and add the menu path (Open Issue 3).'))",
+]
+L[i:j+1] = new
+src = chr(10).join(L)
 open('build_process_doc_v02.py', 'w', encoding='utf-8').write(src)
 print('patched ok')
