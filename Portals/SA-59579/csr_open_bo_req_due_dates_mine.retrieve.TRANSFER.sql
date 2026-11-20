@@ -77,22 +77,32 @@ INNER JOIN users
 INNER JOIN location  
 	ON location.location_id = oe_hdr.location_id
 -- This is flippin' weird.
+-- SA 59579: kb_view_oe_line_po replaced by its logic inline (oe_line_po + vessel link). 'P' = PO on the link row;
+-- 'V' = vessel receipt line -> po_line (not deleted/cancelled). Same PO / PO line the kb_ view returned.
 LEFT JOIN 
-	kb_view_oe_line_po 
+	oe_line_po AS olp
+	LEFT JOIN vessel_receipts_line AS vrl
+		ON CONVERT(DECIMAL(19,0), vrl.vessel_receipts_hdr_uid) = olp.po_no
+		AND CONVERT(DECIMAL(19,0), vrl.line_no) = olp.po_line_number
+		AND olp.connection_type = 'V'
+	LEFT JOIN po_line AS vpl
+		ON vpl.po_line_uid = vrl.po_line_uid
+		AND vpl.delete_flag <> 'Y'
+		AND vpl.cancel_flag <> 'Y'
 	LEFT JOIN po_hdr  
-		ON po_hdr.po_no = kb_view_oe_line_po.po_no
+		ON po_hdr.po_no = CASE olp.connection_type WHEN 'V' THEN vpl.po_no ELSE olp.po_no END
 	LEFT JOIN po_line  
-		ON po_line.po_no = kb_view_oe_line_po.po_no
-		AND po_line.line_no = kb_view_oe_line_po.po_line_no
+		ON po_line.po_no = CASE olp.connection_type WHEN 'V' THEN vpl.po_no ELSE olp.po_no END
+		AND po_line.line_no = CASE olp.connection_type WHEN 'V' THEN vpl.line_no ELSE olp.po_line_number END
 	INNER JOIN supplier  
 		ON supplier.supplier_id = po_hdr.supplier_id
 
-	ON kb_view_oe_line_po.order_number = oe_hdr.order_no  
-	AND kb_view_oe_line_po.line_number = p21_view_oe_line.line_no 
-	AND kb_view_oe_line_po.delete_flag = 'N' 
-	AND kb_view_oe_line_po.cancel_flag = 'N' 
-	AND kb_view_oe_line_po.completed = 'N' 
-	AND kb_view_oe_line_po.connection_type IN ('P','V')
+	ON olp.order_number = oe_hdr.order_no  
+	AND olp.line_number = p21_view_oe_line.line_no 
+	AND olp.delete_flag = 'N' 
+	AND olp.cancel_flag = 'N' 
+	AND olp.completed = 'N' 
+	AND olp.connection_type IN ('P','V')
 INNER JOIN currency_hdr  
 	ON customer.currency_id = currency_hdr.currency_id 
 LEFT JOIN oe_line_promise_date  
