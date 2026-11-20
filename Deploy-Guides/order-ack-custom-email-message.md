@@ -4,6 +4,90 @@
 
 > Produced during development. Update as the artifact changes; commit with the code.
 
+## 2026-11-20 — the ASAP message printed twice in Dev: duplicate registration (fixed)
+
+Mark sent a test Order Acknowledgement from **P21Dev** and the ASAP sign-up text
+came through **twice**.
+
+**Cause: `asi_oe_email_close_diag` was registered twice**, both rows active and
+identical in everything that matters:
+
+| uid | created | status | run type | window / trigger | elements |
+|---|---|---|---|---|---|
+| **164** | 9/4/2026 5:44 PM | 704 | 3424 Sync | `w_email_response` / `cb_ok` | `memo`, `cb_ok` |
+| **165** | 11/16/2026 5:30 PM | 704 | 3424 Sync | `w_email_response` / `cb_ok` | `memo`, `cb_ok` |
+
+The 11/16 re-registration did not replace the 9/4 one, so the rule executed twice
+per Send. **Proved from `business_rule_log`, not inferred** — two "Context flag
+check" lines and two appends per click, and the second append's *input* already
+contained the first message:
+
+```
+8830703  Original memo='test from order'                New memo='test from order + ASAP text'
+8830705  Original memo='test from order + ASAP text'    New memo='test from order + ASAP text + ASAP text'
+```
+
+**Fix:** Mark deleted uid 164 in Rule Manager. **Verified read-only afterwards:**
+one row left (uid 165), and the 12:46 PM re-test logged a single context check and
+a single append (log_uid 8830712 / 8830713).
+
+**Only Dev was affected.** P21Play, P21BusinessRules and P21Upgrade each hold
+exactly one `asi_oe_email_close_diag` (uid 164); P21Training holds none of these
+rules.
+
+### The rule has no defence against a second execution — recommended, not built
+
+`asi_oe_email_close_diag.cs` appends unconditionally:
+
+```csharp
+string newMemo = originalMemo + CustomMessage;   // no check for text already present
+```
+
+Any double fire therefore doubles the text. The guard:
+
+```csharp
+if (originalMemo.IndexOf("allsurfaces.com/asap", StringComparison.OrdinalIgnoreCase) >= 0)
+    LogRuleInfo("ASAP message already present -- skipping append.");
+else
+    row["memo"] = originalMemo + CustomMessage;
+```
+
+Needs an `AssemblyVersion` bump, a rebuild and a DLL copy to the shares, plus a
+client restart (AppDomain caching). **Mark has not decided — it is a
+recommendation, nothing is built.**
+
+### Post-registration check to run every time
+
+A leftover registration is silent; it only shows as doubled output. After
+registering or re-registering any rule:
+
+```sql
+SELECT business_rule_uid, row_status_flag, date_created, last_maintained_by
+FROM   dbo.business_rule
+WHERE  rule_name = 'asi_oe_email_close_diag';     -- want exactly ONE active (704) row
+```
+
+### Measured the same day, NOT fixed
+
+- **P21Play has no `asi_oe_order_ack_email_subject` registration at all**, and its
+  `asi_email_context_flag` (uid 163) carries only `form_type`, not `document_nos`.
+  This guide and the env tracker both claimed Play was "deployed and confirmed";
+  Play's actual rows are 163 + 164.
+- **Play and Upgrade still run the context flag Asynchronous (3423)** against a
+  Synchronous `close_diag` — the race flagged on 11/02. Dev and BRR are both
+  Synchronous.
+- **P21Dev's subject rule (uid 166) is missing the `company_id` element**, so it
+  logged `(no company filter)`. BRR's (uid 165) was fixed on 11/16 and now has
+  `cb_ok` + `company_id` + `subject`.
+
+### Schema traps hit while querying
+
+`business_rule` has **no `assembly_name`** column (use `class_name`), and
+`business_rule_log` has **no `business_rule_uid` and no `log_message`** — join it
+on `rule_name` and read `return_message`. Also: the **Dev SQL host clock runs an
+hour behind the laptop** (server 12:35 PM = Outlook 1:35 PM), which is why the
+1:36 PM email matches a 12:35 log row.
+
 ## Artifact(s)
 - `CSharp\asi_oe_email_close_diag.cs` — **confirmed-working design, fully proven, plain text only**: an On-Demand rule attached directly to the OK button (`cb_ok`) on window `w_email_response`, appending to `memo` via `Data.Set` (multi-row) *after* the user's own comments. Both open diagnostic questions are now closed (2026-07-30): `memo` does not render HTML (tag came through literal), and image attachment/embedding is a confirmed dead end that can crash the P21 client (see Backward-compatibility notes). **The real (non-diagnostic) production rule based on this design has not been built yet** — blocked on Matt Munson for (1) which database to use for UAT and (2) the exact Marketing text — this file still writes a test marker, not the intended message.
 - `CSharp\asi_oe_order_ack_custom_message_t3.cs` — On-Event rule on `FormPreEmail`, pre-fills blank lines + message before the window opens. Built, never registered/tested. Now a documented **fallback only**, not the primary plan.

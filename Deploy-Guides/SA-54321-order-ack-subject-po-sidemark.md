@@ -1,5 +1,33 @@
 # Deployment Guide — Order Ack email subject: add customer PO (SA 54321)
 
+## 2026-11-20 — first end-to-end proof in P21Dev (nothing deployed)
+
+Mark sent a test acknowledgement for **order 6134981** from P21Dev. The delivered
+subject carried the Dev banner, `Acknowledgement# 6134981`, then `PO 1604` and
+`Job Farmers Savings Bank`. The rule logged `Rule 3 Sidemark: added in full` and
+**36 of 60 characters** — PO and Job both fit, cap logic behaved.
+
+It also logged `oe_hdr: po_no='1604' job_name='Farmers Savings Bank'
+location_id='240'`, which **answers the open question about the document's
+"source location"**: the rule does read `oe_hdr.location_id`, and Rule 5 excludes
+only 281.
+
+**Two registration gaps measured the same day:**
+
+- **P21Dev's registration (uid 166) is missing the `company_id` element** — it
+  holds `cb_ok` + `subject` only, so the rule logged `(no company filter)` and fell
+  back to an unscoped `oe_hdr` lookup. Harmless in Dev, but it makes the log read
+  as something it is not.
+- **P21BusinessRules (uid 165) now has `cb_ok` + `company_id` + `subject`** — the
+  fault found in the 11/02 audit was fixed on 11/16.
+- **P21Play has no registration for this rule at all**, although the env tracker
+  claimed it was deployed and confirmed there on 2026-09-15. Corrected in the
+  tracker.
+
+The repeated ASAP marketing message in that same test email was a **separate**
+problem — a duplicate registration of `asi_oe_email_close_diag`, now deleted. See
+`order-ack-custom-email-message.md`, section 2026-11-20.
+
 ## 2026-11-12 — ticket scope widened: the whole email has to be mapped (nothing deployed)
 
 No code, no registration, no environment touched. Ticket administration and a
