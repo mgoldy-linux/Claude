@@ -10,6 +10,7 @@ Each guide covers: artifact(s) & ticket · target environments · dependency & d
 
 | Ticket | Title | Status |
 |--------|-------|--------|
+| SA 59579 | [Open Orders Portal Transfer ID (view + drill rows + 3 portal .srd)](SA-59579-open-orders-portal-transfer-id.md) | 🟡 **Working in Play 11/20 (Team, ALL, MINE); UAT reply to Justine sent for drafting; Prod NOT deployed.** Needs Prod hash check of `asi_view_csr_open_orders`, then views -> drill rows -> .srd (original names). |
 | SA 59311 | [RMA reason-code alert to POI (alert type 15, built in client)](SA-59311-rma-reason-code-alert-to-poi.md) | 🔵 **Built + tested in Play 11/17 (6 test RMAs passed); Prod NOT deployed.** Needs Jessica's confirmations, then dark build + one-save go-live. |
 | (none) | [Portal direct-assignment cleanup (deleted users + role-redundant rows)](portal-direct-assignment-cleanup.md) | 🔵 **Play done 11/19 (redundant script, all users); Prod NOT run - Mark runs after hours.** 4 deleted users found active on one Prod portal; unused-row removal script not written. |
 | (none) | [kb_ retirement: kb_fnt_get_user_loc swap (portals)](kb-user-loc-swap.md) | 🔵 **Dry run done 11/13-14, nothing deployed.** 30 staged `.srd` (27 with live calls); next: Play test of 4-5 files, then Mark's go for Prod. `.rdl` and Power BI view not covered. |
