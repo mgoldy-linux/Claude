@@ -232,5 +232,33 @@ new = [
 ]
 L[i:j+1] = new
 src = chr(10).join(L)
+# --- Mark's 11/20 (2nd) review: rules in numeric order, Chad as reviewer, bigger labelled custom-form figures, highlighted text removed
+NL = chr(10)
+L = src.split(NL)
+def drop(prefix):
+    global L
+    n0 = len(L); L = [l for l in L if not l.startswith(prefix)]; assert n0 - len(L) == 1, prefix
+drop("add(body('What a printed form cannot show:")
+drop("add(bullet('Decide whether the same ASAP message is needed in both the email body and the PDF.")
+drop("add(bullet('The email rules")
+k5 = next(k for k,l in enumerate(L) if l.startswith("    ['**Rule 5**'"))
+k4 = next(k for k,l in enumerate(L) if l.startswith("    ['**Rule 4**'"))
+assert k5 + 4 == k4
+L.insert(k4, L.pop(k5))
+src = NL.join(L)
+def r(a, b):
+    global src
+    assert src.count(a) == 1, a[:70]
+    src = src.replace(a, b)
+r("it applies five rules in order and the first that applies decides what happens.", "it applies five rules and the first that applies decides what happens. They are listed by number; Rule 5 is checked before the others.")
+r("    ['Jossy Vadakkel', 'Director, IT Business Applications (requested this document)'],", "    ['Jossy Vadakkel', 'Director, IT Business Applications (requested this document)'],\n    ['Chad Skelton', 'IT Product Manager, ERP'],")
+r("'Figure 3. P21Dev (testing), page 1. The first line carries the Non-Stock label.'))", "'Figure 3. The custom form (ACKNOWLEDGEMENTS_user) in P21Dev (testing), page 1. The first line carries the Non-Stock label.', cx=5852160))")
+r("'Figure 4. P21Dev (testing), page 2: totals, customer notice and the ASAP banner.'))", "'Figure 4. The custom form (ACKNOWLEDGEMENTS_user) in P21Dev (testing), page 2: totals, customer notice and the ASAP banner.', cx=5852160))")
+r("'Figure 5. Baseline (standard P21), page 1.'", "'Figure 5. The standard P21 form (baseline), page 1.'")
+r("'Figure 6. Baseline (standard P21), page 2.'", "'Figure 6. The standard P21 form (baseline), page 2.'")
+# --- wider custom-form figures: pull them left of the Body Text indent so they stay inside the page
+r("def figure(path, descr, caption, cx=5029200):", "def figure(path, descr, caption, cx=5029200, ind=0):")
+r("    return ('<w:p><w:pPr><w:pStyle w:val=\"BodyText\"/><w:keepNext/></w:pPr>' + pic + '</w:p>'", "    return ('<w:p><w:pPr><w:pStyle w:val=\"BodyText\"/><w:keepNext/>' + (f'<w:ind w:left=\"{ind}\"/>' if ind else '') + '</w:pPr>' + pic + '</w:p>'")
+src = src.replace("cx=5852160))", "cx=5852160, ind=720))")
 open('build_process_doc_v02.py', 'w', encoding='utf-8').write(src)
 print('patched ok')
