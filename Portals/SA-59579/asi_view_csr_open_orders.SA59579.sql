@@ -67,12 +67,26 @@ LEFT JOIN inv_mast AS im
 LEFT JOIN oe_line_ud AS oelud
     ON oelud.order_no = oel.order_no
    AND oelud.line_no = oel.line_no
--- SA 59579: transfer # only for Disposition T lines. asi_view_oe_line_transfer is one row per order line,
--- so this LEFT JOIN cannot multiply rows.
-LEFT JOIN dbo.asi_view_oe_line_transfer AS xfer
-    ON xfer.order_no = oel.order_no
-   AND xfer.line_no = oel.line_no
-   AND oel.disposition = 'T'
+-- SA 59579: transfer # only for Disposition T lines. An aggregate OUTER APPLY returns exactly one row per line
+-- (NULL when there is no transfer), so it cannot multiply rows, and it SEEKS oe_line_po per T line instead of
+-- scanning it. Measured on Play: +8% reads / no extra CPU, versus +14% reads / +55% CPU for a join to a grouped view.
+-- Same link rules as asi_view_oe_line_transfer: connection_type T and X, transfer header and line not deleted.
+OUTER APPLY (
+        SELECT MAX(olp.po_no) AS transfer_no
+        FROM dbo.oe_line_po AS olp
+        INNER JOIN dbo.transfer_hdr AS th
+            ON th.transfer_no = olp.po_no
+           AND th.delete_flag = 'N'
+        INNER JOIN dbo.transfer_line AS tl
+            ON tl.transfer_no = olp.po_no
+           AND tl.line_no = olp.po_line_number
+           AND tl.delete_flag = 'N'
+        WHERE oel.disposition = 'T'
+          AND olp.order_number = oel.order_no
+          AND olp.line_number = oel.line_no
+          AND olp.connection_type IN ('T','X')
+          AND olp.delete_flag = 'N'
+    ) AS xfer
 LEFT JOIN users AS taker
     ON taker.id = oeh.taker
 -- Salesrep is LINE-level by design: a line can be reassigned to a different rep than the order

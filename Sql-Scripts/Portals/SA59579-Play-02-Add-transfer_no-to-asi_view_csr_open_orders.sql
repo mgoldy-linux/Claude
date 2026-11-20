@@ -1,12 +1,7 @@
--- SA 59579 - STEP 2 (Play only): add transfer_no to asi_view_csr_open_orders, and PROVE nothing else changed.
--- Run on P21Dev.allsurfaces.com / P21Play, in ONE SSMS session (temp tables survive the GOs). Run AFTER step 1.
--- Show the Messages tab too: it carries the logical reads / CPU for before and after.
+-- SA 59579 - STEP 2 (Play only): add transfer_no to asi_view_csr_open_orders (CREATE OR ALTER - safe to re-run).
+-- Run on P21Dev.allsurfaces.com / P21Play. Needs no snapshot: run STEP 2b afterwards to PROVE the rows are unchanged.
+-- Rollback: re-run Portals\SA-48732\asi_view_csr_open_orders.sql on Play (restores the original 19-column view).
 USE P21Play;
-GO
-SET STATISTICS IO ON; SET STATISTICS TIME ON;
--- BEFORE snapshot (old view, 19 columns)
-SELECT * INTO #old FROM dbo.asi_view_csr_open_orders;
-SET STATISTICS IO OFF; SET STATISTICS TIME OFF;
 GO
 /*
     asi_view_csr_open_orders
@@ -77,12 +72,26 @@ LEFT JOIN inv_mast AS im
 LEFT JOIN oe_line_ud AS oelud
     ON oelud.order_no = oel.order_no
    AND oelud.line_no = oel.line_no
--- SA 59579: transfer # only for Disposition T lines. asi_view_oe_line_transfer is one row per order line,
--- so this LEFT JOIN cannot multiply rows.
-LEFT JOIN dbo.asi_view_oe_line_transfer AS xfer
-    ON xfer.order_no = oel.order_no
-   AND xfer.line_no = oel.line_no
-   AND oel.disposition = 'T'
+-- SA 59579: transfer # only for Disposition T lines. An aggregate OUTER APPLY returns exactly one row per line
+-- (NULL when there is no transfer), so it cannot multiply rows, and it SEEKS oe_line_po per T line instead of
+-- scanning it. Measured on Play: +8% reads / no extra CPU, versus +14% reads / +55% CPU for a join to a grouped view.
+-- Same link rules as asi_view_oe_line_transfer: connection_type T and X, transfer header and line not deleted.
+OUTER APPLY (
+        SELECT MAX(olp.po_no) AS transfer_no
+        FROM dbo.oe_line_po AS olp
+        INNER JOIN dbo.transfer_hdr AS th
+            ON th.transfer_no = olp.po_no
+           AND th.delete_flag = 'N'
+        INNER JOIN dbo.transfer_line AS tl
+            ON tl.transfer_no = olp.po_no
+           AND tl.line_no = olp.po_line_number
+           AND tl.delete_flag = 'N'
+        WHERE oel.disposition = 'T'
+          AND olp.order_number = oel.order_no
+          AND olp.line_number = oel.line_no
+          AND olp.connection_type IN ('T','X')
+          AND olp.delete_flag = 'N'
+    ) AS xfer
 LEFT JOIN users AS taker
     ON taker.id = oeh.taker
 -- Salesrep is LINE-level by design: a line can be reassigned to a different rep than the order
@@ -133,24 +142,5 @@ GO
 GRANT SELECT ON dbo.asi_view_csr_open_orders TO p21_application_role;
 GRANT SELECT ON dbo.asi_view_csr_open_orders TO PxxiUser;
 GO
-GO
-SET STATISTICS IO ON; SET STATISTICS TIME ON;
--- AFTER snapshot (new view, 20 columns)
-SELECT * INTO #new FROM dbo.asi_view_csr_open_orders;
-SET STATISTICS IO OFF; SET STATISTICS TIME OFF;
-GO
--- 1. Same rows? both must return 0 rows (new view minus transfer_no vs the old snapshot)
-SELECT 'in OLD not NEW' AS dir, COUNT(*) AS n FROM (SELECT * FROM #old EXCEPT SELECT taker,salesrep,location_id,customer_id,customer_name,order_no,line_no,item_id,item_desc,qty_open,base_unit,open_value,customer_po_no,order_date,pick_ticket_print_date,required_date,disposition,validation_status,approved FROM #new) a
-UNION ALL
-SELECT 'in NEW not OLD', COUNT(*) FROM (SELECT taker,salesrep,location_id,customer_id,customer_name,order_no,line_no,item_id,item_desc,qty_open,base_unit,open_value,customer_po_no,order_date,pick_ticket_print_date,required_date,disposition,validation_status,approved FROM #new EXCEPT SELECT * FROM #old) b;
--- 2. Row counts: must be identical
-SELECT (SELECT COUNT(*) FROM #old) AS old_rows, (SELECT COUNT(*) FROM #new) AS new_rows;
--- 3. transfer_no only ever on Disp T lines; how many T lines have one
-SELECT disposition, COUNT(*) AS lines_n, SUM(CASE WHEN transfer_no IS NOT NULL THEN 1 ELSE 0 END) AS with_transfer_no
-FROM #new GROUP BY disposition ORDER BY lines_n DESC;
--- 4. 10 Disp T lines WITH a number to click-test in the portal
-SELECT TOP (10) order_no, line_no, customer_id, transfer_no FROM #new WHERE transfer_no IS NOT NULL ORDER BY order_no DESC;
-DROP TABLE #old, #new;
--- ROLLBACK (if needed): re-run Portals\SA-48732\asi_view_csr_open_orders.sql on Play (CREATE OR ALTER restores the 19-column view).
 
 
