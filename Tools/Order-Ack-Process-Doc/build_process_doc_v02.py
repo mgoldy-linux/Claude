@@ -67,7 +67,7 @@ def table(widths, header, rows):
 
 _img_n = [0]
 IMAGES = []                                         # (rid, zip_name, local_path)
-def figure(path, descr, caption, cx=5029200):
+def figure(path, descr, caption, cx=5029200, ind=0):
     _img_n[0] += 1
     n = _img_n[0]; rid = f'rId{100 + n}'; zname = f'word/media/image{100 + n}.png'
     IMAGES.append((rid, zname, path))
@@ -81,7 +81,7 @@ def figure(path, descr, caption, cx=5029200):
            f'<pic:blipFill><a:blip r:embed="{rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
            f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>'
            '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>')
-    return ('<w:p><w:pPr><w:pStyle w:val="BodyText"/><w:keepNext/></w:pPr>' + pic + '</w:p>'
+    return ('<w:p><w:pPr><w:pStyle w:val="BodyText"/><w:keepNext/>' + (f'<w:ind w:left="{ind}"/>' if ind else '') + '</w:pPr>' + pic + '</w:p>'
             + para('BodyText', caption, base='<w:i/><w:sz w:val="18"/>'))
 
 def meta(label, value):
@@ -120,6 +120,7 @@ add(table([1300, 1700, 900, 5900], ['Date', 'Author', 'Version', 'Change Referen
 add(h3('Reviewers'))
 add(table([4900, 4900], ['Name', 'Position'], [
     ['Jossy Vadakkel', 'Director, IT Business Applications (requested this document)'],
+    ['Chad Skelton', 'IT Product Manager, ERP'],
 ]))
 
 # ---- Overview
@@ -152,12 +153,12 @@ add(para('HeadingBar')); add(para('Heading3', 'Step by step'))
 add(h4('Step 1 - Choose Order Acknowledgement'))
 add(body('In Order Entry, the Print Options include Order Acknowledgement, with the choice to print, fax or email it. Choose email.'))
 add(h4('Step 1a - Alternative: run it from the menu'))
-add(body('The acknowledgement can also be sent from the menu, in the Order Acknowledgement Report window (Figure 1, shown in P21Dev). To email it:'))
+add(body('The acknowledgement can also be sent from the menu: Orders > Orders Processing > Reports > Order Acknowledgements. This opens the Order Acknowledgement Report window (Figure 1, shown in P21Dev). To email it:'))
 add(bullet('**Order Numbers.** Enter the order number in both From and To. The window opens with every range wide open, so a range left as it is would select far more than one order.'))
 add(bullet('**Order Date.** Both boxes open on today’s date. Move the From date back to before the order was entered, or the order is not selected.'))
 add(bullet('**Leave the rest as it opens:** Sorting By (Ship To Route), Type (Order), Print Quantity (1) and Transmit Document Links (unchecked). The Print Option at the bottom is Order Acknowledgement.'))
 add(bullet('**Click E-Mail** in the Services group on the right of the Home ribbon (next to Export Excel, Fax and Print). The Fax and Print buttons are the other ways to send it; the usage check found them unused.'))
-add(note('Not tested for this document: that the Email Order Acknowledgment window then opens, and so that the subject rule and the ASAP message act on it. Both rules act on the email window (Step 2), not on the report window. Test it with a real send to our own address, and add the menu path (Open Issue 3).'))
+add(note('Not tested for this document: that the Email Order Acknowledgment window then opens, and so that the subject rule and the ASAP message act on it. Both rules act on the email window (Step 2), not on the report window. Test it with a real send to our own address.'))
 add(figure(os.path.join(FIGS, 'fig0.png'), 'Order Acknowledgement Report window in P21Dev', 'Figure 1. The Order Acknowledgement Report window in P21Dev (testing).', cx=4114800))
 add(h4('Step 2 - The Email Order Acknowledgment window opens'))
 add(body('The window shows who the email is From, and boxes for To, Cc, Bcc, Subject and Memo, plus an Attach Files button and a check box that adds the recipient\u2019s name and company to the body. The same window is used for other documents such as packing lists and RMA acknowledgements, and only the title bar changes.'))
@@ -193,13 +194,13 @@ add(note('Body: [recipient name and company]  /  [the sender\u2019s memo]  /  Si
 add(note('Attachment: OrdAck6062152.pdf'))
 add(body('In the test environments P21 puts a stamp such as "** Play 20260803 **" in front of the company name. It does not appear in Production, where the subject begins "All Surfaces -".'))
 add(h3('The Subject Line Business Rule (SA 54321)'))
-add(body('The business rule adds the customer\u2019s PO number and Job name to the subject so a customer or territory manager can search a mailbox for a number they recognize. It was reviewed with Jossy Vadakkel and Chad Skelton. The complete design, the examples, the test cases and the open decisions are in the requirements document, SA-54321-Order-Ack-Subject-Requirements-v1.0.docx (version 1.4). In summary, it applies five rules in order and the first that applies decides what happens.'))
+add(body('The business rule adds the customer\u2019s PO number and Job name to the subject so a customer or territory manager can search a mailbox for a number they recognize. It was reviewed with Jossy Vadakkel and Chad Skelton. The complete design, the examples, the test cases and the open decisions are in the requirements document, SA-54321-Order-Ack-Subject-Requirements-v1.0.docx (version 1.4). In summary, it applies five rules and the first that applies decides what happens. They are listed by number; Rule 5 is checked before the others.'))
 add(table([1100, 8700], ['Rule', 'What happens'], [
-    ['**Rule 5**', 'If the order\u2019s source location is 281 (Shag Tools), do nothing. This is checked before every other rule and was requested by Tina Thousand.'],
     ['**Rule 1**', 'If the sender typed anything in the subject, do nothing. What was typed is what the customer receives.'],
     ['**Rule 2**', 'Add the PO number exactly as entered. A PO number of one or two characters is treated as a placeholder, and then nothing at all is added.'],
     ['**Rule 3**', 'Add the Job name with three safeguards: leave it out when it is one or two characters, leave it out when it contains wording from an agreed unsuitable-wording list, and cut it back to the last whole word that fits within the 60 characters. The PO number is never shortened.'],
     ['**Rule 4**', 'If anything goes wrong, change nothing. The email sends exactly as it would have without the business rule.'],
+    ['**Rule 5**', 'If the order\u2019s source location is 281 (Shag Tools), do nothing. This is checked before every other rule and was requested by Tina Thousand.'],
 ]))
 add(table([2300, 1100, 1900, 4500], ['Situation', 'PO No', 'Job name', 'What the customer sees'], [
     ['Both on the order, nothing typed', '57354', 'Serena Residence', 'All Surfaces - Acknowledgement# 6109021 | PO 57354 | Job Serena Residence  (33 of 60)'],
@@ -233,8 +234,8 @@ add(table([450, 1900, 7450], ['#', 'Section', 'What it shows'], [
     ['7', 'ASAP banner', 'Marketing\u2019s "Sign Up Today - allsurfaces.com/asap" image, once, on the last page, directly below the customer notice (SA 53334).'],
     ['8', 'Footer', 'Bar codes, the Document ID (the order number), a revision label (Rev 6 on the P21Dev copy, Rev 5 on the Production file, Rev 1 on every earlier print we have) and the Crystal version stamp.'],
 ]))
-add(figure(os.path.join(FIGS, 'fig2.png'), 'P21Dev Order Acknowledgement page 1', 'Figure 3. P21Dev (testing), page 1. The first line carries the Non-Stock label.'))
-add(figure(os.path.join(FIGS, 'fig3.png'), 'P21Dev Order Acknowledgement page 2', 'Figure 4. P21Dev (testing), page 2: totals, customer notice and the ASAP banner.'))
+add(figure(os.path.join(FIGS, 'fig2.png'), 'P21Dev Order Acknowledgement page 1', 'Figure 3. The custom form (ACKNOWLEDGEMENTS_user) in P21Dev (testing), page 1. The first line carries the Non-Stock label.', cx=5852160, ind=720))
+add(figure(os.path.join(FIGS, 'fig3.png'), 'P21Dev Order Acknowledgement page 2', 'Figure 4. The custom form (ACKNOWLEDGEMENTS_user) in P21Dev (testing), page 2: totals, customer notice and the ASAP banner.', cx=5852160, ind=720))
 add(h3('Baseline versus P21Dev: the two printed forms'))
 add(body('Both prints are order 6134990, so the order data is the same and every difference is the form. The baseline is the standard P21 form (stamp 19.1.3681 - 09/23/19). The P21Dev print carries stamp 21.1.4559 - 10/31/21 and Rev 6. Figures 5 and 6 show the baseline.'))
 add(table([1700, 3700, 4400], ['Area', 'Baseline (standard P21)', 'P21Dev (testing)'], [
@@ -250,9 +251,8 @@ add(table([1700, 3700, 4400], ['Area', 'Baseline (standard P21)', 'P21Dev (testi
     ['**Last page text**', 'Nothing below the totals.', 'Customer notice (accuracy; Special Order and Non-Stock items cannot be canceled or returned; production dates; Will Call 30-day rule) and the **ASAP banner**.'],
     ['**Footer**', 'One bar code. Stamp 19.1.3681 - 09/23/19.', 'Two bar codes. Stamp 21.1.4559 - 10/31/21 and Rev 6.'],
 ]))
-add(body('What a printed form cannot show: formulas, conditional objects that did not trigger on this order, and the query behind the report. For example, the surcharge note is probably controlled by the customer\u2019s surcharge-exemption flag, but this print cannot prove it. The Net Weight field also does not show on this order. The size of the two PDFs of the same order is a clean measure of what the banner costs: 114,120 bytes for the baseline against 233,253 bytes for the P21Dev print.'))
-add(figure(os.path.join(FIGS, 'fig4.png'), 'Baseline Order Acknowledgement page 1', 'Figure 5. Baseline (standard P21), page 1.', cx=4114800))
-add(figure(os.path.join(FIGS, 'fig5.png'), 'Baseline Order Acknowledgement page 2', 'Figure 6. Baseline (standard P21), page 2.', cx=4114800))
+add(figure(os.path.join(FIGS, 'fig4.png'), 'Baseline Order Acknowledgement page 1', 'Figure 5. The standard P21 form (baseline), page 1.', cx=4114800))
+add(figure(os.path.join(FIGS, 'fig5.png'), 'Baseline Order Acknowledgement page 2', 'Figure 6. The standard P21 form (baseline), page 2.', cx=4114800))
 add(h3('Evidence from the report files, against the 2015 copy'))
 add(body('The Crystal layout cannot be opened on the work laptop, which has no Crystal Designer. These rows come from the report\u2019s data definition and file history, compared with the 2015 stand-in file on the file server. They confirm and explain some of the differences above.'))
 add(table([2300, 3300, 4200], ['Difference from the 2015 baseline copy', 'Evidence', 'What it appears to do'], [
@@ -311,9 +311,7 @@ add(body('Things deliberately not done in this draft. Recording them keeps them 
 add(bullet('Get the current standard ACKNOWLEDGEMENTS report from Epicor or the P21 installation, so the comparison uses the right baseline.'))
 add(bullet('Have someone with Crystal Designer open the baseline and ours side by side and complete the list under Still to compare in Crystal Designer.'))
 add(bullet('Shrink the banner image (see A performance recommendation).'))
-add(bullet('Decide whether the same ASAP message is needed in both the email body and the PDF. It reaches the customer twice on every acknowledgement.'))
 add(bullet('Use the history table as the first rows of the running Crystal change list, and fill in the ticket numbers from SysAid.'))
-add(bullet('The email rules\u2019 source files mention kb_table_br_error_log and kb_Order_Validator_v2, in comments only. Nothing calls them, so no change is needed now. Tidy the comments the next time those files are open.'))
 
 # ---- Issues
 add(h2('Open / Closed Issues'))
@@ -321,7 +319,7 @@ add(para('HeadingBar')); add(para('Heading3', 'Open Issues'))
 add(table([400, 5200, 4200], ['#', 'Issue', 'What is needed'], [
     ['1', 'The standard report file is not on the file server; the baseline is a print of it.', 'Optional: obtain the standard ACKNOWLEDGEMENTS.rpt from Epicor so the formulas can be compared too.'],
     ['2', 'No Crystal Designer on this laptop, so formulas and the report\u2019s query text were not compared. The kb_, js_ and ds_ check covers the data definition only.', 'Compare in Designer, or accept the print comparison.'],
-    ['3', 'Step 1 (choosing Order Acknowledgement in Order Entry) has no current screenshot, and Step 1a has no menu path.', 'Add a screenshot of the Print Options in Order Entry and the menu path to the Order Acknowledgement Report window.'],
+    ['3', 'Step 1 (choosing Order Acknowledgement in Order Entry) has no current screenshot.', 'Add a screenshot of the Print Options in Order Entry.'],
     ['4', 'Ticket numbers for the report changes of 2024 and 2025 are not recorded in the Work-Log or the deployment guides.', 'Business Applications or Jossy to supply them from SysAid.'],
     ['5', 'SA 53475 (ASAP message): both DLLs are in Production, identical to P21Play, but whether the rules are registered and enabled there was not checked. The Production database was not read for this document.', 'Confirm the registration in Production before this document says it is live.'],
     ['6', 'SA 53334 (banner): the environment status list says P21Play only, but the file in Production is identical to the P21Play file.', 'Confirm Matt Munson\u2019s approval and when it went to Production; correct the status list and the Work-Log.'],
