@@ -175,5 +175,47 @@ appA = ("add(h2('Appendix A - List of Changes'))" + NL
         + "add(body('What is standard P21 and what is ours, one row for each piece of the process.'))" + NL
         + NL.join(table_block) + NL)
 src = src.replace(ap, "# ---- Appendix A" + NL + appA + "# ---- Appendix B" + NL + "add(h2('Appendix B - Technical Reference'))")
+# --- Mark's 11/20 review: process starts AFTER the order is created; remove highlighted bullets and "November 2"
+NL = chr(10)
+L = src.split(NL)
+def drop_startswith(prefix, count=1):
+    global L
+    n0 = len(L)
+    L = [l for l in L if not l.startswith(prefix)]
+    assert n0 - len(L) == count, (prefix, n0 - len(L))
+drop_startswith("add(bullet('The saved sample PDFs were printed from test orders.")
+drop_startswith("add(bullet('**Production and testing.**")
+drop_startswith("add(bullet('Steps 1 to 3 of the process come from")
+drop_startswith("add(note('Steps 1 to 3 are taken from the 2016")
+# drop old Step 1 and Step 2 (heading + one body paragraph each)
+for k in range(len(L)):
+    if L[k].startswith("add(h4('Step 1 - Open Order Entry'))"):
+        assert L[k+2].startswith("add(h4('Step 2 - Save the order'))") and L[k+4].startswith("add(h4('Step 3 - Choose Order Acknowledgement'))")
+        del L[k:k+4]
+        break
+else:
+    raise SystemExit('step 1 not found')
+src = NL.join(L)
+def r(old, new):
+    global src
+    assert src.count(old) == 1, old[:60]
+    src = src.replace(old, new)
+r("add(h4('Step 3 - Choose Order Acknowledgement'))", "add(h4('Step 1 - Choose Order Acknowledgement'))")
+r("add(h4('Step 3a - Alternative: run it from the menu'))", "add(h4('Step 1a - Alternative: run it from the menu'))")
+r("add(h4('Step 4 - The Email", "add(h4('Step 2 - The Email")
+r("add(h4('Step 5 - The sender", "add(h4('Step 3 - The sender")
+r("add(h4('Step 6 - The sender", "add(h4('Step 4 - The sender")
+r("add(h4('Step 7 - P21 produces", "add(h4('Step 5 - P21 produces")
+r("add(h4('Step 8 - P21 sends", "add(h4('Step 6 - P21 sends")
+r("on the email window (Step 4), not on the report window", "on the email window (Step 2), not on the report window")
+r("Our business rules act at steps 4 and 6.", "Our business rules act at steps 2 and 4.")
+r("This is the whole path from an entered order to an email in the customer", "The process starts once the order has been entered and saved, and the user wants to send the acknowledgement; entering the order is not covered here. This is the whole path from that point to an email in the customer")
+r("Enter the order, choose Order Acknowledgement, complete the email window, click OK.", "Choose Order Acknowledgement, complete the email window, click OK.")
+r("Business rules are how we change the email without changing P21 itself.", "Business rules are how we change email without changing P21 itself.")  # Mark's own wording edit 11/20
+r("but the November 2 check found no use of them.", "but the check found no use of them.")
+r("(check of November 2, 2026)", "(checked)")
+r(" It was reviewed with Jossy Vadakkel and Chad Skelton on November 2, 2026.", " It was reviewed with Jossy Vadakkel and Chad Skelton.")
+r("['3', 'Steps 1 to 3 come from a 2016 procedure.', 'Replace with current desktop and web screenshots of Order Entry and Print Options.']",
+  "['3', 'Step 1 (choosing Order Acknowledgement in Order Entry) has no current screenshot, and Step 1a has no menu path.', 'Add a screenshot of the Print Options in Order Entry and the menu path to the Order Acknowledgement Report window.']")
 open('build_process_doc_v02.py', 'w', encoding='utf-8').write(src)
 print('patched ok')
