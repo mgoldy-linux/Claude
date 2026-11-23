@@ -8,7 +8,7 @@ from PIL import Image
 
 FIGS, OUT = sys.argv[1], sys.argv[2]
 TEMPLATE = r'C:\Claude\Docs\ASI-Design-Document-Template-v1.0.docx'
-TODAY = 'November 20, 2026'
+TODAY = 'November 23, 2026'
 CREATED = 'November 11, 2026'
 
 # ----------------------------------------------------------------- XML helpers
@@ -102,8 +102,8 @@ add(meta('Ticket:', 'SA 54321 (Jossy Vadakkel\u2019s mapping request). Related t
 add(meta('Author(s):', 'Mark Goldyn, Business Applications'))
 add(meta('Creation Date:', CREATED))
 add(meta('Last Updated:', TODAY))
-add(meta('Version:', '0.3'))
-add(meta('Status:', 'Draft for review. The baseline is a print of the standard P21 form, so the comparison is of printed output, not of the Crystal formulas.'))
+add(meta('Version:', '0.4'))
+add(meta('Status:', 'Draft for review.'))
 add(para('BodyText'))
 add(para('TOCHeading1', 'Contents'))
 add('<w:p><w:pPr><w:pStyle w:val="TOC2"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r>'
@@ -117,6 +117,7 @@ add(table([1300, 1700, 900, 5900], ['Date', 'Author', 'Version', 'Change Referen
     ['2026-11-11', 'M. Goldyn', '0.1', 'First draft, requested by Jossy Vadakkel: the steps in P21, what is in the email, the differences between the baseline form and our customized report, and the new subject line business rule (SA 54321).'],
     ['2026-11-17', 'M. Goldyn', '0.2', 'Rebuilt around the current customized form. Baseline is a print of the standard P21 form, compared side by side with the customized form (order 6134990). Added the Non-Stock label (SA 58047).'],
     ['2026-11-20', 'M. Goldyn', '0.3', 'Process starts after the order exists; menu route added (Step 1a); Overview rewritten for a new employee; change list moved to Appendix A; rules in numeric order; Chad Skelton added as reviewer. Environment and release status removed: this document describes how the process works.'],
+    ['2026-11-23', 'M. Goldyn', '0.4', 'How-to version: report location and _user rule stated, file-history table, evidence and open issues removed, Front Counter added, changes under consideration listed.'],
 ]))
 add(h3('Reviewers'))
 add(table([4900, 4900], ['Name', 'Position'], [
@@ -132,7 +133,6 @@ add(body('We have added three things to the standard P21 process: a customized r
 add(h3('Objectives'))
 add(bullet('Show, in one document, how an Order Acknowledgement goes from an entered order to the customer\u2019s inbox.'))
 add(bullet('Show exactly what differs from standard P21, so it can be checked after an upgrade or a refresh.'))
-add(bullet('Record the history of the report changes with dates and ticket numbers, as the seed for the running Crystal change list.'))
 add(h3('Definitions'))
 add(h5('ORDER ACKNOWLEDGEMENT'))
 add(body('The confirmation we email to a customer once their order has been entered. It always covers one order.'))
@@ -212,13 +212,13 @@ add(table([2300, 1100, 1900, 4500], ['Situation', 'PO No', 'Job name', 'What the
 add(h2('The Report'))
 add(body('The PDF is drawn by a Crystal report. P21 ships a standard one. We use a customized copy, ACKNOWLEDGEMENTS_user.rpt, in place of it. This chapter describes the copy as it prints and compares its printout with the standard form.'))
 add(para('HeadingBar')); add(para('Heading3', 'Where it lives'))
-add(body('The report file is ACKNOWLEDGEMENTS_user.rpt, in the CrystalReports folder of each environment on the file server (asp21fs1.ahi.local). Earlier versions are kept in the ProdCrystalBackup folder beside it.'))
+add(body('The report files are in the CrystalReports folder under \\\\asp21fs1.ahi.local\\<P21Db>, where <P21Db> is the database of the environment (for example P21 for Production). The standard report is ACKNOWLEDGEMENTS.rpt and ours is ACKNOWLEDGEMENTS_user.rpt. When both are present, P21 automatically uses the _user report.'))
 add(h3('What it looks like'))
 add(body('The table lists what is on each part of the page, from the top of page 1 to the bottom of page 2. Figures 3 and 4, which follow it, are a print of order 6134990 (a branch cash-sales account). Sections 5 to 7 print on the last page.'))
 add(table([450, 1900, 7450], ['#', 'Section', 'What it shows'], [
     ['1', 'Page header', 'All Surfaces logo with the branch address and phone numbers, the title, and a box with Order Number, Order Date, Expected Delivery Date and Page x of y. The branch block changes with the selling branch (Wood Dale, Sioux Falls, Denver and Naperville appear in our samples). It repeats on every page.'],
     ['2', 'Bill To / Ship To', 'Names, addresses and phone number, and the Customer ID. No Attn or Ordered By line (the standard form prints both).'],
-    ['3', 'Order details bar', 'PO Number, Carrier, Ship Route, Job Name and Order Taker. Carrier and Job Name are not on the standard form. The PO Number box is narrow and clips a long PO number (for example KARKIT-ARTSELECTDLX24 prints cut off); see Open Issue 5.'],
+    ['3', 'Order details bar', 'PO Number, Carrier, Ship Route, Job Name and Order Taker. Carrier and Job Name are not on the standard form. The PO Number box is narrow and clips a long PO number (for example KARKIT-ARTSELECTDLX24 prints cut off); see Changes Under Consideration.'],
     ['4', 'Line detail', 'Ordered, Allocated, Remaining, unit of measure, disposition, Item ID and the full description, unit price and extended price. **A bold-italic "Non-Stock" label prints under the Extended Price of a non-stock item (SA 58047).** Delivery Instructions, item notes, unit conversion and lot lines print when the order has them.'],
     ['5', 'Totals', 'Total Lines, Total Weight, Sub-total, Tax, Freight, Logistics Surcharge (not for exempt customers), Amount Tendered and Amount Due, then "Subject to logistics surcharge at time of shipment".'],
     ['6', 'Customer notice', 'Three short paragraphs: check the acknowledgement for accuracy; Special Order and Non-Stock items cannot be canceled or returned; Will Call orders not picked up within 30 days are canceled and a 10 per cent restocking fee applies.'],
@@ -244,15 +244,6 @@ add(table([1700, 3700, 4400], ['Area', 'Baseline (standard P21)', 'Custom form']
 ]))
 add(figure(os.path.join(FIGS, 'fig4.png'), 'Baseline Order Acknowledgement page 1', 'Figure 5. The standard P21 form (baseline), page 1.', cx=4114800))
 add(figure(os.path.join(FIGS, 'fig5.png'), 'Baseline Order Acknowledgement page 2', 'Figure 6. The standard P21 form (baseline), page 2.', cx=4114800))
-add(h3('Evidence from the report files, against the 2015 copy'))
-add(body('The Crystal layout cannot be opened on the work laptop, which has no Crystal Designer. These rows come from the report\u2019s data definition and file history, compared with the 2015 stand-in file on the file server. They confirm and explain some of the differences above.'))
-add(table([2300, 3300, 4200], ['Difference from the 2015 baseline copy', 'Evidence', 'What it appears to do'], [
-    ['**Customer "surcharges exempt" field added to the report\u2019s data**', 'Present in the current data definition, absent in the baseline. First present in the December 23, 2024 version of the file.', ['Hides the Logistics Surcharge line and the note "Subject to logistics surcharge at time of shipment" for exempt customers.', 'Checked: Empire Today Procurement (order 6062410) is marked exempt in the data warehouse and its print shows neither. Four non-exempt customers\u2019 prints show the line or the note.']],
-    ['**Line "extended description" field added**', 'Present in the current data definition, absent in the baseline.', 'Appears to supply the second description line under each Item ID.'],
-    ['**Item net weight and order Total Weight added**', 'Both present in the current data definition, absent in the baseline.', 'Appears to supply Total Weight in the totals. On order 6062410, 60 units give 636.00.'],
-    ['**ASAP banner (SA 53334)**', 'Documented in the SA 53334 deployment guide. The file grew from 190,976 to 4,274,688 bytes when it was added.', 'Prints the banner once, on the last page, in the same band as the customer notice.'],
-]))
-add(body('That makes four extra data fields across three data groups. The report\u2019s own query text could not be inspected.'))
 add(h3('History of changes seen in the file and the saved prints'))
 add(body('Dates are from file dates on the file server and from the saved prints. "First seen" means the earliest saved print that shows it.'))
 add(table([1500, 3300, 3300, 1700], ['Date', 'Evidence', 'What changed, as seen', 'Ticket'], [
@@ -263,41 +254,16 @@ add(table([1500, 3300, 3300, 1700], ['Date', 'Evidence', 'What changed, as seen'
     ['Dec 8, 2025', 'Version saved (190,976 bytes). Print of order 5509785.', 'First seen: the date label reads "Exp Delivery Date", and the three-paragraph customer notice.', 'Not recorded'],
     ['Aug 24 - 26, 2026', 'Current file saved August 26 (4,274,688 bytes).', 'ASAP banner added to the last page.', 'SA 53334'],
 ]))
-add(h3('Still to compare in Crystal Designer'))
-add(body('Whether each of these is standard or ours cannot be settled without opening the unmodified report next to ours. Each one appears on our prints:'))
-add(bullet('The logo and branch address block in the header.'))
-add(bullet('The layout of Bill To and Ship To, and the order details bar with Job Name.'))
-add(bullet('Delivery Instructions, item notes, unit conversion and lot lines.'))
-add(bullet('Total Freight In and Out and the Total Freight line.'))
-add(bullet('The customer notice, and the "Exp Delivery Date" and "Promise Date" labels.'))
-add(bullet('The query or command text behind the report.'))
 add(h3('A performance recommendation'))
 add(body('The banner is stored in the report at full size. The report file grew from about 191 KB to 4.27 MB (22 times). On the same order, 6134990, the baseline PDF is 114,120 bytes and the custom form PDF is 233,253 bytes: about 119 KB more per email, a clean measurement because the order is the same. At roughly 217,000 acknowledgements a year that is on the order of 25 GB of added mail traffic and storage; the yearly figure is an estimate.'))
 add(body('Resizing the image to its printed size (about 6.5 by 1.6 inches at 150 to 200 dpi) should bring both back near their earlier sizes. File size is measured; report run time has not been measured and should be before and after the change.'))
 
-# ---- Recommendations
-add(h2('Recommendations'))
-add(body('Things deliberately not done in this draft. Recording them keeps them from being lost.'))
-add(bullet('Get the current standard ACKNOWLEDGEMENTS report from Epicor or the P21 installation, so the comparison uses the right baseline.'))
-add(bullet('Have someone with Crystal Designer open the baseline and ours side by side and complete the list under Still to compare in Crystal Designer.'))
-add(bullet('Shrink the banner image (see A performance recommendation).'))
-add(bullet('Widen the PO Number box on the form, or let it grow, so a long PO number prints in full (Open Issue 5).'))
-add(bullet('Use the history table as the first rows of the running Crystal change list, and fill in the ticket numbers from SysAid.'))
-
-# ---- Issues
-add(h2('Open / Closed Issues'))
-add(para('HeadingBar')); add(para('Heading3', 'Open Issues'))
-add(table([400, 5200, 4200], ['#', 'Issue', 'What is needed'], [
-    ['1', 'The standard report file is not on the file server; the baseline is a print of it.', 'Optional: obtain the standard ACKNOWLEDGEMENTS.rpt from Epicor so the formulas can be compared too.'],
-    ['2', 'Ticket numbers for the report changes of 2024 and 2025 are not recorded in the Work-Log or the deployment guides.', 'Business Applications or Jossy to supply them from SysAid.'],
-    ['3', 'The banner image makes every report and PDF about twice the size.', 'Jossy to decide whether to resize it.'],
-    ['4', 'SA 58047 (Non-Stock label): the rule for what counts as non-stock (the "source location" and the item-location Stockable flag) is not confirmed, and the exact changes in the report file have not been listed.', 'Confirm the rule with Matt and Jossy, and list the changes.'],
-    ['5', 'The PO Number box on the printed form clips a long PO number (for example KARKIT-ARTSELECTDLX24). The PO number field on the order holds up to 50 characters, and the email subject carries it in full.', 'In Crystal Designer, widen the box or let it grow, so the whole PO number prints.'],
-]))
-add(h3('Closed Issues'))
-add(table([400, 4600, 4800], ['#', 'Question', 'Answer'], [
-    ['1', 'Is there a baseline to compare with?', 'Yes, as a print of the standard form, order 6134990.'],
-    ['2', 'Are acknowledgements printed or faxed?', 'No. All are emailed (checked).'],
+# ---- Changes under consideration
+add(h2('Changes Under Consideration'))
+add(body('Changes to the process that have been raised and not yet made. Nothing here is live.'))
+add(table([2500, 4300, 3000], ['Change', 'Why', 'Effect'], [
+    ['**Shrink the ASAP banner image**', 'The banner is stored in the report at full size; the report file grew from about 191 KB to 4.27 MB.', 'About 119 KB less per email and a smaller report file. See A performance recommendation in The Report.'],
+    ['**Widen the PO Number box on the form, or let it grow**', 'The box is narrow and clips a long PO number on the printed form. The order holds up to 50 characters.', 'A long PO number prints in full. The email subject already carries it in full.'],
 ]))
 
 # ---- Appendix A
@@ -314,7 +280,7 @@ add(h2('Appendix B - Technical Reference'))
 add(body('For IT reference only. Nothing in this appendix is needed in order to review this document.'))
 add(para('HeadingBar')); add(para('Heading3', 'Components'))
 add(table([2800, 2600, 4400], ['Component', 'Type', 'Purpose'], [
-    ['ACKNOWLEDGEMENTS_user.rpt', 'Crystal report', 'The customized report. Located in each environment\u2019s CrystalReports folder on \\\\asp21fs1.ahi.local.'],
+    ['ACKNOWLEDGEMENTS_user.rpt', 'Crystal report', 'The customized report, in the CrystalReports folder under \\\\asp21fs1.ahi.local\\<P21Db>. P21 uses it in place of ACKNOWLEDGEMENTS.rpt.'],
     ['ACKNOWLEDGEMENTS_user.xsd', 'Data definition', 'The schema P21 generates for the report (74,908 bytes, March 25, 2025). Source of the field comparison in this document.'],
     ['asi_email_context_flag', 'On-Event rule, Form Printing Pre-Email Response Window', 'Fires for every emailed document. Writes the form type and document numbers for the current user. Shared by SA 53475 and SA 54321.'],
     ['dbo.asi_email_context_flag', 'SQL table', 'One row per user: is_order_ack, form_type, document_nos, updated_at.'],
@@ -336,19 +302,6 @@ add(table([2400, 4400, 3000], ['Data group', 'Field', 'Likely use'], [
     ['TOTALSXDEF', 'TOTAL_WEIGHT', 'Total Weight in the totals'],
 ]))
 add(body('Compared with FROM-RDS1\\ACKNOWLEDGEMENTS1.xsd, 41 data groups in each, no group added or removed. Compared with the December 23, 2024 backup schema, only the surcharge-exempt field is new.'))
-add(h4('File history'))
-add(table([4300, 1500, 4000], ['File', 'Size (bytes)', 'Last saved'], [
-    ['FROM-RDS1\\ACKNOWLEDGEMENTS.rpt (baseline stand-in)', '184,320', 'Sep 15, 2015'],
-    ['ProdCrystalBackup\\ACKNOWLEDGEMENTS_user-20241223.rpt', '189,952', 'Dec 23, 2024, 9:53 AM'],
-    ['ProdCrystalBackup\\ACKNOWLEDGEMENTS_user-20251013.rpt', '189,952', 'Dec 23, 2024, 10:07 AM'],
-    ['OnDeck\\ACKNOWLEDGEMENTS_user.rpt', '190,464', 'Mar 24, 2025'],
-    ['ProdCrystalBackup\\ACKNOWLEDGEMENTS_user-20251014.rpt', '190,464', 'Oct 9, 2025'],
-    ['ProdCrystalBackup\\ACKNOWLEDGEMENTS_user - 20251209.rpt', '190,464', 'Oct 14, 2025'],
-    ['ProdCrystalBackup\\ACKNOWLEDGEMENTS_user-20260904.rpt', '190,976', 'Dec 8, 2025'],
-    ['CrystalReports\\ACKNOWLEDGEMENTS_user.rpt with the ASAP banner', '4,274,688', 'Aug 26, 2026, 12:42 PM'],
-    ['CrystalReports\\ACKNOWLEDGEMENTS_user.rpt with the Non-Stock label (SA 58047)', '4,275,712', 'Nov 17, 2026, 12:36 PM'],
-]))
-add(body('The version stamp on the prints reads 12.15.1590 - 08/27/14 for every print through December 2025 and 21.1.4559 - 10/31/21 on the current one, so the August 2026 edit was made in a newer Crystal Designer. The date on a backup\u2019s name is when it was taken; the last-saved date is when that version was saved.'))
 add(h4('Field and data constraints'))
 add(body('The subject field is char(60) and holds only the free-text part; P21 adds its own prefix at send time. The order\u2019s Job name is varchar(40) and its PO number is varchar(50), both unvalidated free text.'))
 add(h3('Implementation constraints and known traps'))
@@ -358,12 +311,6 @@ add(bullet('Saving a rule in Rule Manager replaces its registered field list ins
 add(bullet('Multi-row must be chosen when the registration is created. It cannot be changed afterwards.'))
 add(bullet('A rule description that contains an apostrophe fails Rule Manager import validation.'))
 add(bullet('Crystal: a Page Footer object with a Suppress formula still reserves its full height on every page, which can make the header plus footer too large for the page and stop the scheduled email job (SA 53334). A Report Footer can leave the banner alone on an extra page. The banner works inside Group Footer #1i, the band that already holds the customer notice.'))
-add(h4('How the evidence for this document was gathered'))
-add(bullet('Report files: compared by SHA-256 hash and size across the three environments\u2019 CrystalReports folders.'))
-add(bullet('Data fields: the report\u2019s .xsd files compared with a script.'))
-add(bullet('Surcharge exemption: read from the data warehouse (asdwdb01) for the five customers whose prints are cited. The Production database was not read.'))
-add(bullet('Prints: the two PDFs of order 6134990 saved in the Docs folder (baseline and custom form), rendered and read; the earlier prints in Documents\\Crystal\\Order-Ack. The email example is a saved message read through Outlook.'))
-add(bullet('Generator: C:\\Claude\\Tools\\Order-Ack-Process-Doc.'))
 
 for i in range(1, len(B)):
     if B[i].startswith('<w:tbl>') and B[i-1].startswith('<w:p><w:pPr><w:pStyle w:val="BodyText"/></w:pPr><w:r>'):
@@ -383,7 +330,7 @@ rels = rels.replace('</Relationships>', ''.join(
 core = tz.read('docProps/core.xml').decode('utf8')
 core = re.sub(r'<dc:title>.*?</dc:title>', '<dc:title>Process Document - Order Acknowledgement</dc:title>', core)
 core = re.sub(r'<dc:creator>.*?</dc:creator>', '<dc:creator>Mark Goldyn</dc:creator>', core)
-core = re.sub(r'(<dcterms:modified[^>]*>).*?(</dcterms:modified>)', r'\g<1>2026-11-20T21:00:00Z\g<2>', core)
+core = re.sub(r'(<dcterms:modified[^>]*>).*?(</dcterms:modified>)', r'\g<1>2026-11-23T21:00:00Z\g<2>', core)
 
 assert '_rels/.rels' in tz.namelist()
 with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as zo:

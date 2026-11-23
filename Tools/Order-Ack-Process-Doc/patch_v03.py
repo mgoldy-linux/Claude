@@ -147,6 +147,43 @@ sub("    ['5', 'SA 58047 (Non-Stock label)", "    ['4', 'SA 58047 (Non-Stock lab
 sub("    ['6', 'The PO Number box on the printed form", "    ['5', 'The PO Number box on the printed form")
 sub("see Open Issue 6.", "see Open Issue 5.")
 sub("prints in full (Open Issue 6).", "prints in full (Open Issue 5).")
+# --- 11/23 Mark (v0.4): a how-to document. Report location = CrystalReports under \\asp21fs1.ahi.local\<P21Db>, _user.rpt wins; drop the file-history
+#     (where-it-is) table, all testing/evidence and open issues; list changes from the baseline (Appendix A) and changes under consideration.
+sub("TODAY = 'November 20, 2026'", "TODAY = 'November 23, 2026'")
+sub("2026-11-20T21:00:00Z", "2026-11-23T21:00:00Z")
+setline("add(meta('Version:'", "add(meta('Version:', '0.4'))")
+i = idx("    ['2026-11-20', 'M. Goldyn', '0.3'")
+L.insert(i + 1, "    ['2026-11-23', 'M. Goldyn', '0.4', 'How-to version: report location and _user rule stated, file-history table, evidence and open issues removed, Front Counter added, changes under consideration listed.'],")
+setline("add(meta('Status:'", "add(meta('Status:', 'Draft for review.'))")
+delline("add(bullet('Record the history of the report changes")
+setline("add(body('The report file is ACKNOWLEDGEMENTS_user.rpt, in the CrystalReports",
+        "add(body('The report files are in the CrystalReports folder under \\\\\\\\asp21fs1.ahi.local\\\\<P21Db>, where <P21Db> is the database of the environment (for example P21 for Production). The standard report is ACKNOWLEDGEMENTS.rpt and ours is ACKNOWLEDGEMENTS_user.rpt. When both are present, P21 automatically uses the _user report.'))")
+sub("prints cut off); see Open Issue 5.'],", "prints cut off); see Changes Under Consideration.'],")
+a = idx("add(h3('Evidence from the report files, against the 2015 copy'))")
+b = idx("add(h3('History of changes seen in the file and the saved prints'))")
+del L[a:b]
+a = idx("add(h3('Still to compare in Crystal Designer'))")
+b = idx("add(h3('A performance recommendation'))")
+del L[a:b]
+a = idx("# ---- Recommendations")
+b = idx("# ---- Appendix A")
+L[a:b] = [
+    "# ---- Changes under consideration",
+    "add(h2('Changes Under Consideration'))",
+    "add(body('Changes to the process that have been raised and not yet made. Nothing here is live.'))",
+    "add(table([2500, 4300, 3000], ['Change', 'Why', 'Effect'], [",
+    "    ['**Shrink the ASAP banner image**', 'The banner is stored in the report at full size; the report file grew from about 191 KB to 4.27 MB.', 'About 119 KB less per email and a smaller report file. See A performance recommendation in The Report.'],",
+    "    ['**Widen the PO Number box on the form, or let it grow**', 'The box is narrow and clips a long PO number on the printed form. The order holds up to 50 characters.', 'A long PO number prints in full. The email subject already carries it in full.'],",
+    "]))",
+    "",
+]
+a = idx("add(h4('File history'))")
+b = idx("add(h4('Field and data constraints'))")
+del L[a:b]
+a = idx("add(h4('How the evidence for this document was gathered'))")
+b = idx("add(bullet('Generator:")
+del L[a:b + 1]
+setline("    ['ACKNOWLEDGEMENTS_user.rpt', 'Crystal report'", "    ['ACKNOWLEDGEMENTS_user.rpt', 'Crystal report', 'The customized report, in the CrystalReports folder under \\\\\\\\asp21fs1.ahi.local\\\\<P21Db>. P21 uses it in place of ACKNOWLEDGEMENTS.rpt.'],")
 out = NL.join(L)
 open('build_process_doc_v03.py', 'w', encoding='utf-8').write(out)
 print('patched ok')
