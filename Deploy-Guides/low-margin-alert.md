@@ -1126,7 +1126,7 @@ transaction; on Prod that would send ~26% of 104's orders to nobody while the ne
 `next_execution_start_point` to 104's so it cannot replay the gap). Prod's 104 footer has **no `(Sent from ...)` line** (Play's
 does) - script 19 first aborted on that guard, nothing written, then was fixed.
 
-**Go-live (21) - open.** Draft to Evan in Outlook Drafts (unsent): Pricing Review go-live + the mixed-order caveat
+**Go-live (21) - open.** Email to Evan, SENT 10/28 5:39 PM (3 attachments; no reply found as of 11/23 AM): Pricing Review go-live + the mixed-order caveat
 (~186 orders / 120d, 3.6%, get **two** emails because the alert is per line) + the rep-routing question. Run 21 only after he
 answers, preferably in the morning so the first alerts can be watched. Expect: 104 clause ends `AND route_pricing_only = 'N'`,
 108 `ACTIVE`, same `next_execution_start_point`, grid 11 rows each.
@@ -1162,3 +1162,11 @@ After the P21Play refresh the SQL-built Low Margin alerts could not be opened or
 - **Prod:** confirmed broken by `Check-Alert-Filter-Tokens-Bit32-ReadOnly.sql` (Q1 = 27, Q2 = 10 rows: 104-107 active, 108 inactive). Fixed by Mark the same day with `Fix-Token-126-Filter-Bit-PROD.sql` (27 -> 59); re-check: Q1 = 59, Q2 = 0 rows. Not yet confirmed by opening a Prod alert in the client.
 - **Going forward:** scripts `20-populate-filter-grids-PLAY/PROD.sql` and `21-go-live-pricing-review-PROD.sql` now carry a `@bad32` gate before their COMMIT: if any Filter-grid token on 104 or the Pricing Review alert lacks bit 32, the transaction rolls back with a pointer to the check script. Any new script that writes Filter-grid rows should add the same gate (copy it from script 21), and `_TEMPLATE.md` now lists the check.
 - **Do not save Prod 108 in the client:** it is dark on purpose until script 21. In Play a client save re-activated every recipient (38 rows, live SMTP).
+
+## 2026-11-23 - daily Excel review requested (Alex Sivongsay); SA 59679 identified. Nothing deployed.
+
+**Daily review (not a deployment).** Alex asked for a daily Excel file instead of the automatic alert emails. Sample built, read-only against the data warehouse: `Alerts\Low-Margin-Alert\Daily-Review\Build-LowMargin-Daily-Review.ps1` + `LowMargin-Daily-Review.sql` (tokens `{{FROM}}` / `{{TO}}`); run `pwsh -NoProfile -File ...\Build-LowMargin-Daily-Review.ps1 -From 2026-11-16 -To 2026-11-23 -OutFile <path>`. It re-applies 104/105/106/107's rules to orders created in the window with today's `inv_loc` costs, so it is current through last night and can differ from what the alerts said at entry (validated: 32 of 39 real alert emails for 11/16-11/22 matched). Rep = ASI commission table when it names a rep with a usable, non-`@alltileccs.com` mailbox, else the P21 primary rep (`Rep source` column). No P21 Web hyperlinks (the P21 Web URL carries a window id + session id, not the order). Delivery mechanism undecided; nothing is scheduled. Rollback: none needed - no P21 object created (never create objects in the DW `P21` database).
+
+**Effect on this guide if the alerts are turned off (705):** `21-go-live-pricing-review-PROD.sql` and the commission-table re-point of `p21_view_alert_oe_OrderEntry` stop affecting live email, but both are needed if the alerts come back, so the staged Prod objects (alert 108, tokens, view columns) stay as they are.
+
+**SA 59679 (Low Margin alert email to departed rep Kevin Wilde).** Contact 1063 "Open Michigan/Blakely" still holds `kwilde@allsurfaces.com`. Fix: `Sql-Scripts\Alerts\Fix-Contact-1063-Remove-Departed-Rep-Email.sql` (NULL the email; guarded to the stale value; `@Commit = 0` dry run by default; Play first, then Prod). Written 11/23 by another session; this session did not run it and does not know whether it has been applied. Rollback: `UPDATE dbo.contacts SET email_address = 'kwilde@allsurfaces.com' WHERE id = 1063;` (only if the departed address must be restored - normally not).
