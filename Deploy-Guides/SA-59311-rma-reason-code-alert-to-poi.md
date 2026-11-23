@@ -9,7 +9,7 @@
 
 ## Target environments
 - Play (P21Play @ P21Dev.allsurfaces.com) — **built and tested 11/17**, recipient = Mark only.
-- Prod (P21 @ P21.allsurfaces.com) — **NOT deployed.** Uids will differ (match by name).
+- Prod (P21 @ P21.allsurfaces.com) — **NOT deployed. Jessica approved 11/23: go-live Mon 11/30/26.** Uids will differ (match by name).
 
 ## Dependencies & deploy order
 1. Reason codes (`lost_sales`) and alert type 15 tokens already exist in Prod (read-only check 11/17): all 13 codes active (CDN, DAMAGED, DEFECTIVE, DUPLICATE, ENTRY, LOST, OTHER, REFUSED, **SALESMEN**, SHIPPING, SHORTAGE, TRIM, WCB); tokens `reason_cd` 35, `new_order` 32, `order_number` 11, `customer_id` 43, `item_id` 36, `item_description` 4 are all registered to type 15. Nothing to create.
@@ -38,7 +38,7 @@
 Note: `rma_flag = 'Y'` has no grid row (P21 adds it for type 15). Same as Prod alerts 9/20/22. Do not hand-edit the where_clause in SQL; the client rebuilds it from the grid on every save.
 
 ## Deploy steps (Prod) — dark first, then one save to go live
-0. **Before touching Prod:** Jessica confirms (a) fire on RMA creation only, (b) one email per RMA listing all items. (servicerecovery@ receiving internal mail is already known by Mark; the reason-code list was given by Jessica.) Tell Tony/Jossy a new Prod alert is going in.
+0. **Before touching Prod:** Jessica approved the Play version 11/23 and set go-live for 11/30 (her answers to (a) create-only and (b) one email per RMA were not recorded - confirm they are what is built). Build dark (steps 1-3) a few days before; steps 4-5 on 11/30. (servicerecovery@ receiving internal mail is already known by Mark; the reason-code list was given by Jessica.) Tell Tony/Jossy a new Prod alert is going in.
 1. Run the filter-bit check script on Prod (read-only). Q2 = 0 rows.
 2. Alert Maintenance in Prod: create the alert per the table above, status **Inactive**, recipient **mgoldyn@allsurfaces.com only** (To). Save.
 3. Read-only SQL check on Prod: where_clause text and the 2 grid rows match the table; `alert_message.sender_email_address` IS NULL; one recipient. Keep the result.
