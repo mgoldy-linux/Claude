@@ -114,7 +114,7 @@ add('<w:p><w:pPr><w:pStyle w:val="TOC2"/></w:pPr><w:r><w:fldChar w:fldCharType="
 add(h2('Document Control'))
 add(para('HeadingBar')); add(para('Heading3', 'Change Record'))
 add(table([1300, 1700, 900, 5900], ['Date', 'Author', 'Version', 'Change Reference'], [
-    ['2026-11-11', 'M. Goldyn', '0.1', 'First draft, requested by Jossy Vadakkel: the steps in P21, what is in the email, the differences between the baseline form and our customized report, and the new subject line business rule (SA 54321).'],
+    ['2026-11-11', 'M. Goldyn', '0.1', 'First draft, requested by Jossy Vadakkel: the steps in P21, what is in the email, the differences between the baseline form and the ASI customized report, and the new subject line business rule (SA 54321).'],
     ['2026-11-17', 'M. Goldyn', '0.2', 'Rebuilt around the current customized form. Baseline is a print of the standard P21 form, compared side by side with the customized form (order 6134990). Added the Non-Stock label (SA 58047).'],
     ['2026-11-20', 'M. Goldyn', '0.3', 'Process starts after the order exists; menu route added (Step 1a); Overview rewritten for a new employee; change list moved to Appendix A; rules in numeric order; Chad Skelton added as reviewer. Environment and release status removed: this document describes how the process works.'],
     ['2026-11-23', 'M. Goldyn', '0.4', 'How-to version: report location and _user rule stated, file-history table, evidence and open issues removed, Front Counter added, changes under consideration listed.'],
@@ -127,28 +127,28 @@ add(table([4900, 4900], ['Name', 'Position'], [
 
 # ---- Overview
 add(h2('Overview'))
-add(body('An Order Acknowledgement is the confirmation we email to a customer after their order has been entered in Prophet 21 (P21). It is a PDF that shows what we have recorded: who the order is for, what was ordered, when we expect to deliver it, and what it will cost.'))
-add(body('This document is for anyone who wants to understand how it works. It follows one acknowledgement from start to finish: the steps a person follows in P21, what is in the email that carries it, and what is printed on the report. Each part says what is standard P21 and what All Surfaces has added.'))
-add(body('We have added three things to the standard P21 process: a customized report layout, a short sign-up message in the email, and a subject line that is filled in with the customer’s PO number and job name when the sender leaves it empty. The steps a person follows are the same as standard. The complete list of changes is in Appendix A.'))
+add(body('An Order Acknowledgement is the confirmation ASI emails to a customer after their order has been entered in Prophet 21 (P21). It is a PDF that shows what ASI has recorded: who the order is for, what was ordered, when ASI expects to deliver it, and what it will cost.'))
+add(body('This document is for anyone who wants to understand how it works. It follows one acknowledgement from start to finish: the steps a person follows in P21, what is in the email that carries it, and what is printed on the report. Each part says what is standard P21 and what All Surfaces (ASI) has added.'))
+add(body('ASI has added three things to the standard P21 process: a customized report layout, a short sign-up message in the email, and a subject line that is filled in with the customer’s PO number and job name when the sender leaves it empty. The steps a person follows are the same as standard. The complete list of changes is in Appendix A.'))
 add(h3('Objectives'))
 add(bullet('Show, in one document, how an Order Acknowledgement goes from an entered order to the customer\u2019s inbox.'))
 add(bullet('Show exactly what differs from standard P21, so it can be checked after an upgrade or a refresh.'))
 add(h3('Definitions'))
 add(h5('ORDER ACKNOWLEDGEMENT'))
-add(body('The confirmation we email to a customer once their order has been entered. It always covers one order.'))
+add(body('The confirmation ASI emails to a customer once their order has been entered. It always covers one order.'))
 add(h5('BASELINE (STANDARD) FORM'))
-add(body('The Order Acknowledgement report as P21 supplies it, before anyone at All Surfaces changed it. In P21, a report whose file name ends in _user is a customized copy and is used in place of the standard one.'))
+add(body('The Order Acknowledgement report as P21 supplies it, before anyone at ASI changed it. In P21, a report whose file name ends in _user is a customized copy and is used in place of the standard one.'))
 add(h5('CRYSTAL REPORT'))
 add(body('The file that draws the acknowledgement. P21 runs it for the order and produces the PDF that is attached to the email.'))
 add(h5('BUSINESS RULE'))
-add(body('A small program that P21 runs at a set moment, for example when the OK button on the email window is clicked. Business rules are how we change email without changing P21 itself.'))
+add(body('A small program that P21 runs at a set moment, for example when the OK button on the email window is clicked. Business rules are how ASI changes email without changing P21 itself.'))
 add(h3('Assumptions'))
 add(bullet('Every acknowledgement is emailed. The Print and Fax choices exist in P21 but the check found no use of them.'))
 add(bullet('**The baseline is a print of the standard P21 form** (order 6134990, saved November 17, 2026). Its version stamp, 19.1.3681 - 09/23/19, comes from P21. The standard report file itself is not on the file server (the only copy without the _user suffix is a 2015 file), so the comparison is of the two printed forms, not of the Crystal files.'))
 
 # ---- Steps in P21
 add(h2('The Steps in P21'))
-add(body('The process starts once the order has been entered and saved, and the user wants to send the acknowledgement; entering the order is not covered here. This is the whole path from that point to an email in the customer\u2019s inbox. Our business rules act at steps 2 and 4. Everything else is standard P21, and nobody has to do anything different.'))
+add(body('The process starts once the order has been entered and saved, and the user wants to send the acknowledgement; entering the order is not covered here. This is the whole path from that point to an email in the customer\u2019s inbox. ASI business rules act at steps 2 and 4. Everything else is standard P21, and nobody has to do anything different.'))
 add(para('HeadingBar')); add(para('Heading3', 'Step by step'))
 add(h4('Step 1 - Choose Order Acknowledgement'))
 add(body('In Order Entry, the Print Options include Order Acknowledgement, with the choice to print, fax or email it. Choose email. Front Counter has the same Print Options, so the steps are the same there.'))
@@ -161,7 +161,7 @@ add(bullet('**Click E-Mail** in the Services group on the right of the Home ribb
 add(figure(os.path.join(FIGS, 'fig0.png'), 'Order Acknowledgement Report window', 'Figure 1. The Order Acknowledgement Report window.', cx=4114800))
 add(h4('Step 2 - The Email Order Acknowledgment window opens'))
 add(body('The window shows who the email is From, and boxes for To, Cc, Bcc, Subject and Memo, plus an Attach Files button and a check box that adds the recipient\u2019s name and company to the body. The same window is used for other documents such as packing lists and RMA acknowledgements, and only the title bar changes.'))
-add(body('Just before the window appears, our first business rule notes that this window is for an Order Acknowledgement and which order it is. The later rules need that note because the window itself does not say what it is for.'))
+add(body('Just before the window appears, the first ASI business rule notes that this window is for an Order Acknowledgement and which order it is. The later rules need that note because the window itself does not say what it is for.'))
 add(figure(os.path.join(FIGS, 'fig1.png'), 'Email Order Acknowledgment window',
            'Figure 2. The Email Order Acknowledgment window. The sender and company names are examples.', cx=3200400))
 add(h4('Step 3 - The sender completes the window'))
@@ -177,14 +177,14 @@ add(body('P21 builds the message and sends it through the mail server. The custo
 
 # ---- The Email
 add(h2('The Email'))
-add(body('The table shows each part of the email, what P21 does on its own, and what we have changed. Where the two differ, our change is in the right-hand column.'))
+add(body('The table shows each part of the email, what P21 does on its own, and what ASI has changed. Where the two differ, the ASI change is in the right-hand column.'))
 add(para('HeadingBar')); add(para('Heading3', 'What is in the email'))
-add(table([1300, 4000, 4500], ['Part', 'Standard P21 behavior (as observed)', 'What we changed'], [
+add(table([1300, 4000, 4500], ['Part', 'Standard P21 behavior (as observed)', 'What ASI changed'], [
     ['**From**', 'The sender\u2019s name and P21 email address, as shown in the window.', 'Nothing.'],
     ['**To, Cc, Bcc**', 'Entered by the sender. Cc and Bcc can also copy the user or the order taker.', 'Nothing.'],
     ['**Subject**', ['P21 starts with the company name and "Acknowledgement#" and the order number, for example "All Surfaces - Acknowledgement# 6109021", then adds whatever the sender typed.', 'The sender\u2019s part holds at most 60 characters. P21\u2019s own prefix does not count against them.'], ['**SA 54321.** When the sender typed nothing, adds the PO number and Job name:', '"All Surfaces - Acknowledgement# 6109021 | PO 57354 | Job Serena Residence"', 'See The Subject Line Business Rule below.']],
     ['**Body**', ['In this order: the recipient\u2019s name and company (when the check box is ticked), the sender\u2019s memo, then the sender\u2019s signature with name, company and email address.', 'The memo is plain text. HTML does not render.'], ['**SA 53475.** Adds Marketing\u2019s message after the memo, before the signature:', '"Sign up for ASAP (All Surfaces, All Products) where you can view pricing, see live inventory, and place orders! Register today at www.allsurfaces.com/asap."', 'Matt Munson approved this text on August 26. Order Acknowledgements only: an RMA Acknowledgement does not get it.']],
-    ['**Attachment**', 'One PDF named OrdAck plus the order number.', 'The PDF is our customized report. See The Report.'],
+    ['**Attachment**', 'One PDF named OrdAck plus the order number.', 'The PDF is the ASI customized report. See The Report.'],
 ]))
 add(h3('Example'))
 add(body('An Order Acknowledgement email as the customer receives it (names replaced):'))
@@ -210,13 +210,13 @@ add(table([2300, 1100, 1900, 4500], ['Situation', 'PO No', 'Job name', 'What the
 
 # ---- The Report
 add(h2('The Report'))
-add(body('The PDF is drawn by a Crystal report. P21 ships a standard one. We use a customized copy, ACKNOWLEDGEMENTS_user.rpt, in place of it. This chapter describes the copy as it prints and compares its printout with the standard form.'))
+add(body('The PDF is drawn by a Crystal report. P21 ships a standard one. ASI uses a customized copy, ACKNOWLEDGEMENTS_user.rpt, in place of it. This chapter describes the copy as it prints and compares its printout with the standard form.'))
 add(para('HeadingBar')); add(para('Heading3', 'Where it lives'))
-add(body('The report files are in the CrystalReports folder under \\\\asp21fs1.ahi.local\\<P21Db>, where <P21Db> is the database of the environment (for example P21 for Production). The standard report is ACKNOWLEDGEMENTS.rpt and ours is ACKNOWLEDGEMENTS_user.rpt. When both are present, P21 automatically uses the _user report.'))
+add(body('The report files are in the CrystalReports folder under \\\\asp21fs1.ahi.local\\<P21Db>, where <P21Db> is the database of the environment (for example P21 for Production). The standard report is ACKNOWLEDGEMENTS.rpt and the ASI report is ACKNOWLEDGEMENTS_user.rpt. When both are present, P21 automatically uses the _user report.'))
 add(h3('What it looks like'))
 add(body('The table lists what is on each part of the page, from the top of page 1 to the bottom of page 2. Figures 3 and 4, which follow it, are a print of order 6134990 (a branch cash-sales account). Sections 5 to 7 print on the last page.'))
 add(table([450, 1900, 7450], ['#', 'Section', 'What it shows'], [
-    ['1', 'Page header', 'All Surfaces logo with the branch address and phone numbers, the title, and a box with Order Number, Order Date, Expected Delivery Date and Page x of y. The branch block changes with the selling branch (Wood Dale, Sioux Falls, Denver and Naperville appear in our samples). It repeats on every page.'],
+    ['1', 'Page header', 'All Surfaces logo with the branch address and phone numbers, the title, and a box with Order Number, Order Date, Expected Delivery Date and Page x of y. The branch block changes with the selling branch (Wood Dale, Sioux Falls, Denver and Naperville appear in ASI samples). It repeats on every page.'],
     ['2', 'Bill To / Ship To', 'Names, addresses and phone number, and the Customer ID. No Attn or Ordered By line (the standard form prints both).'],
     ['3', 'Order details bar', 'PO Number, Carrier, Ship Route, Job Name and Order Taker. Carrier and Job Name are not on the standard form. The PO Number box is narrow and clips a long PO number (for example KARKIT-ARTSELECTDLX24 prints cut off); see Changes Under Consideration.'],
     ['4', 'Line detail', 'Ordered, Allocated, Remaining, unit of measure, disposition, Item ID and the full description, unit price and extended price. **A bold-italic "Non-Stock" label prints under the Extended Price of a non-stock item (SA 58047).** Delivery Instructions, item notes, unit conversion and lot lines print when the order has them.'],
@@ -268,8 +268,8 @@ add(table([2500, 4300, 3000], ['Change', 'Why', 'Effect'], [
 
 # ---- Appendix A
 add(h2('Appendix A - List of Changes'))
-add(body('What is standard P21 and what is ours, one row for each piece of the process.'))
-add(table([1500, 2650, 3650, 2000], ['Piece', 'Standard P21', 'What we changed', 'Ticket'], [
+add(body('What is standard P21 and what is ASI’s, one row for each piece of the process.'))
+add(table([1500, 2650, 3650, 2000], ['Piece', 'Standard P21', 'What ASI changed', 'Ticket'], [
     ['**Steps in P21**', 'Choose Order Acknowledgement, complete the email window, click OK.', 'Nothing. No step was added or removed.', '-'],
     ['**Report (PDF)**', 'The ACKNOWLEDGEMENTS report that ships with P21.', 'A customized copy, ACKNOWLEDGEMENTS_user, with extra data fields, surcharge handling, a customer notice, the ASAP banner and a Non-Stock label. See The Report.', 'SA 53334 (banner), SA 58047 (Non-Stock label). Others not recorded.'],
     ['**Email body**', 'Recipient line, the sender\u2019s memo, the sender\u2019s signature.', 'The ASAP sign-up message is added after the sender\u2019s memo. Order Acknowledgements only.', 'SA 53475'],
