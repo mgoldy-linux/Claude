@@ -10,6 +10,7 @@ Each guide covers: artifact(s) & ticket · target environments · dependency & d
 
 | Ticket | Title | Status |
 |--------|-------|--------|
+| SA 59679 | [Departed rep emails on rep contacts (22 contact UPDATEs, Low Margin alert recipient)](SA-59679-departed-rep-emails-on-rep-contacts.md) | 🟢 **Applied on Play + Prod 11/23 (per Mark): contact 1063 + 21 more set to NULL. Mark watching for mail to Kevin; no-login reps and root cause (default rep assignment) still open.** |
 | SA 59579 | [Open Orders Portal Transfer ID (view + drill rows + 3 portal .srd)](SA-59579-open-orders-portal-transfer-id.md) | 🟡 **Working in Play 11/20 (Team, ALL, MINE); UAT reply to Justine sent for drafting; Prod NOT deployed.** Needs Prod hash check of `asi_view_csr_open_orders`, then views -> drill rows -> .srd (original names). |
 | SA 59311 | [RMA reason-code alert to POI (alert type 15, built in client)](SA-59311-rma-reason-code-alert-to-poi.md) | 🔵 **Built + tested in Play 11/17 (6 test RMAs passed); Prod NOT deployed.** **Jessica approved 11/23: Prod go-live 11/30/26.** Dark build ahead, one-save go-live that day. |
 | (none) | [Portal direct-assignment cleanup (deleted users + role-redundant rows)](portal-direct-assignment-cleanup.md) | 🔵 **Play done 11/19 (redundant script, all users); Prod NOT run - Mark runs after hours.** 4 deleted users found active on one Prod portal; unused-row removal script not written. |
