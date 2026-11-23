@@ -151,7 +151,7 @@ add(h2('The Steps in P21'))
 add(body('The process starts once the order has been entered and saved, and the user wants to send the acknowledgement; entering the order is not covered here. This is the whole path from that point to an email in the customer\u2019s inbox. Our business rules act at steps 2 and 4. Everything else is standard P21, and nobody has to do anything different.'))
 add(para('HeadingBar')); add(para('Heading3', 'Step by step'))
 add(h4('Step 1 - Choose Order Acknowledgement'))
-add(body('In Order Entry, the Print Options include Order Acknowledgement, with the choice to print, fax or email it. Choose email.'))
+add(body('In Order Entry, the Print Options include Order Acknowledgement, with the choice to print, fax or email it. Choose email. Front Counter has the same Print Options, so the steps are the same there.'))
 add(h4('Step 1a - Alternative: run it from the menu'))
 add(body('The acknowledgement can also be sent from the menu: Orders > Orders Processing > Reports > Order Acknowledgements. This opens the Order Acknowledgement Report window (Figure 1). To email it:'))
 add(bullet('**Order Numbers.** Enter the order number in both From and To. The window opens with every range wide open, so a range left as it is would select far more than one order.'))
@@ -218,7 +218,7 @@ add(body('The table lists what is on each part of the page, from the top of page
 add(table([450, 1900, 7450], ['#', 'Section', 'What it shows'], [
     ['1', 'Page header', 'All Surfaces logo with the branch address and phone numbers, the title, and a box with Order Number, Order Date, Expected Delivery Date and Page x of y. The branch block changes with the selling branch (Wood Dale, Sioux Falls, Denver and Naperville appear in our samples). It repeats on every page.'],
     ['2', 'Bill To / Ship To', 'Names, addresses and phone number, and the Customer ID. No Attn or Ordered By line (the standard form prints both).'],
-    ['3', 'Order details bar', 'PO Number, Carrier, Ship Route, Job Name and Order Taker. Carrier and Job Name are not on the standard form. The PO Number box is narrow and clips a long PO number (for example KARKIT-ARTSELECTDLX24 prints cut off); see Open Issue 6.'],
+    ['3', 'Order details bar', 'PO Number, Carrier, Ship Route, Job Name and Order Taker. Carrier and Job Name are not on the standard form. The PO Number box is narrow and clips a long PO number (for example KARKIT-ARTSELECTDLX24 prints cut off); see Open Issue 5.'],
     ['4', 'Line detail', 'Ordered, Allocated, Remaining, unit of measure, disposition, Item ID and the full description, unit price and extended price. **A bold-italic "Non-Stock" label prints under the Extended Price of a non-stock item (SA 58047).** Delivery Instructions, item notes, unit conversion and lot lines print when the order has them.'],
     ['5', 'Totals', 'Total Lines, Total Weight, Sub-total, Tax, Freight, Logistics Surcharge (not for exempt customers), Amount Tendered and Amount Due, then "Subject to logistics surcharge at time of shipment".'],
     ['6', 'Customer notice', 'Three short paragraphs: check the acknowledgement for accuracy; Special Order and Non-Stock items cannot be canceled or returned; Will Call orders not picked up within 30 days are canceled and a 10 per cent restocking fee applies.'],
@@ -281,7 +281,7 @@ add(body('Things deliberately not done in this draft. Recording them keeps them 
 add(bullet('Get the current standard ACKNOWLEDGEMENTS report from Epicor or the P21 installation, so the comparison uses the right baseline.'))
 add(bullet('Have someone with Crystal Designer open the baseline and ours side by side and complete the list under Still to compare in Crystal Designer.'))
 add(bullet('Shrink the banner image (see A performance recommendation).'))
-add(bullet('Widen the PO Number box on the form, or let it grow, so a long PO number prints in full (Open Issue 6).'))
+add(bullet('Widen the PO Number box on the form, or let it grow, so a long PO number prints in full (Open Issue 5).'))
 add(bullet('Use the history table as the first rows of the running Crystal change list, and fill in the ticket numbers from SysAid.'))
 
 # ---- Issues
@@ -289,11 +289,10 @@ add(h2('Open / Closed Issues'))
 add(para('HeadingBar')); add(para('Heading3', 'Open Issues'))
 add(table([400, 5200, 4200], ['#', 'Issue', 'What is needed'], [
     ['1', 'The standard report file is not on the file server; the baseline is a print of it.', 'Optional: obtain the standard ACKNOWLEDGEMENTS.rpt from Epicor so the formulas can be compared too.'],
-    ['2', 'Step 1 (choosing Order Acknowledgement in Order Entry) has no current screenshot.', 'Add a screenshot of the Print Options in Order Entry.'],
-    ['3', 'Ticket numbers for the report changes of 2024 and 2025 are not recorded in the Work-Log or the deployment guides.', 'Business Applications or Jossy to supply them from SysAid.'],
-    ['4', 'The banner image makes every report and PDF about twice the size.', 'Jossy to decide whether to resize it.'],
-    ['5', 'SA 58047 (Non-Stock label): the rule for what counts as non-stock (the "source location" and the item-location Stockable flag) is not confirmed, and the exact changes in the report file have not been listed.', 'Confirm the rule with Matt and Jossy, and list the changes.'],
-    ['6', 'The PO Number box on the printed form clips a long PO number (for example KARKIT-ARTSELECTDLX24). The PO number field on the order holds up to 50 characters, and the email subject carries it in full.', 'In Crystal Designer, widen the box or let it grow, so the whole PO number prints.'],
+    ['2', 'Ticket numbers for the report changes of 2024 and 2025 are not recorded in the Work-Log or the deployment guides.', 'Business Applications or Jossy to supply them from SysAid.'],
+    ['3', 'The banner image makes every report and PDF about twice the size.', 'Jossy to decide whether to resize it.'],
+    ['4', 'SA 58047 (Non-Stock label): the rule for what counts as non-stock (the "source location" and the item-location Stockable flag) is not confirmed, and the exact changes in the report file have not been listed.', 'Confirm the rule with Matt and Jossy, and list the changes.'],
+    ['5', 'The PO Number box on the printed form clips a long PO number (for example KARKIT-ARTSELECTDLX24). The PO number field on the order holds up to 50 characters, and the email subject carries it in full.', 'In Crystal Designer, widen the box or let it grow, so the whole PO number prints.'],
 ]))
 add(h3('Closed Issues'))
 add(table([400, 4600, 4800], ['#', 'Question', 'Answer'], [
