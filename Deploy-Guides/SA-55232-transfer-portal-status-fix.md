@@ -68,3 +68,11 @@ Expected: `status_no = 5` (genuine partial, 1 of 4 units short) — unaffected b
 
 **Status:** Prod 11/13 deployed and confirmed by Angela; Mark then updated all other databases with v3 the same day (reported by Mark, not independently checked here). Status-7 tolerance not exercised on live data. Not changed (recommendations only): unused `ShippedQuantities` CTE + `LEFT JOIN sc` (unmeasured perf cost), duplicated `CASE`, `kb_fnt_get_user_loc` still live in Ship V10 (Rec V9P already uses `asi_fnt_get_user_loc`).
 
+
+
+## v4 (11/24, DRAFT - not run, not deployed) - shipped-unreceived residue with header shipped_flag 'n' (transfer 8413055)
+**Why:** v3's tolerant status 7 required header `shipped_flag = 'y'`; P21 leaves it `'n'` when the shipment is a hair short (1.999999992 of 2), so the row hit status 3 "Shipped Partial" on the Ship half.
+**Change:** one new first branch, ahead of status 3, in BOTH CASE copies: printed y, header shipped_flag n, shipment row_status_flag 974, nothing received, shipped > 0 and within 0.0001 of qty_to_transfer -> status 7 (Ship V10 hides 7-12; Rec V9P hides 1,2,5,6 so the destination can still receive).
+**Order:** run `VERIFY-v_transfer_portal_status-v4-readonly.sql` on Prod BEFORE the CREATE (baseline = live v3; section 0 checks it) -> `CREATE-OR-ALTER-VIEW-v_transfer_portal_status-v4-shipped-residue.sql` on Play, then Prod (`USE [P21]`), then the other DBs. No portal files change.
+**Rollback:** rerun the v3 script (`...-v3-rounding-residue.sql`) on the same database.
+**Status:** scripts committed (108c699), syntax-checked only (PARSEONLY on Play). Nothing run against data yet.
