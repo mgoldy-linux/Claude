@@ -245,6 +245,10 @@ New questions:
     Is that an access limit, or are releases not published there at all? The UAT deploy downloads a pipeline artifact
     (`buildPipeline/<run>`), not a Universal Package. Where do release builds actually live, and is the Confluence
     "Releases feed / p21-zilliant-sync" text still accurate?
+80. Seq (logs) and Hangfire (schedules/failed jobs) appear to run on ASZILAPI01-DEV (ports 5341 and 5012 reachable from Mark's PC,
+    11/25; pages not opened). Does ASI get Seq and Hangfire logins, who administers them, and which environment (Dev, UAT or both)
+    does each show?
+81. Where will Seq and Hangfire live for Prod, and who watches them after go-live (12/21-12/25)?
 
 ## Not yet reviewed
 - Confluence: Solution Design Document (.docx attachment - needs download approval), Functional Requirements >

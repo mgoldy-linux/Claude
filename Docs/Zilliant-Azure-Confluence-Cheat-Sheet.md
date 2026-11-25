@@ -24,6 +24,13 @@ Tip: press `/` to search ("pipeline", "Seq", "Hangfire").
 
 Direct link to pipelines: https://dev.azure.com/AllSurfaces/Zilliant/_build
 
+## Seq and Hangfire (logs and schedules) - host ASZILAPI01-DEV (100.64.1.11)
+Found 11/25: this host accepts connections from Mark's PC on both ports (TCP test only; pages not opened by Claude).
+- Seq (logs): http://aszilapi01-dev.ahi.local:5341/ - needs a login (ask Oleksandr/Jossy). Probable, not confirmed.
+- Hangfire dashboard: http://aszilapi01-dev.ahi.local:5012/hangfire - look only at Recurring Jobs and Failed; never Trigger now / Delete / Requeue.
+- Dev and UAT share this host, so check the page for which environment you are looking at.
+- `localhost:5341` / `localhost:5012` in screenshots and the README means the machine running the service (here, probably this host).
+
 ## Vocabulary
 - Pipeline: automated checklist that builds/tests/installs the code. Run = one execution. Stage/step = parts of a run.
 - Environment: a deploy target (Dev, UAT). Dev and UAT share host ASZILAPI01-DEV; Dev = P21Dev, UAT = P21BusinessRules.
