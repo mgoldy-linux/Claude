@@ -9,7 +9,7 @@
 
 ## Target environments
 - Play (P21Play @ P21Dev.allsurfaces.com) — **built and tested 11/17**, recipient = Mark only.
-- Prod (P21 @ P21.allsurfaces.com) — **NOT deployed. Jessica approved 11/23: go-live Mon 11/30/26.** Uids will differ (match by name).
+- Prod (P21 @ P21.allsurfaces.com) — **built INACTIVE 11/25 (alert 109, msg 112), not live; 3 fixes open (see Prod notes).** **NOT deployed live. Jessica approved 11/23: go-live Mon 11/30/26.** Uids will differ (match by name).
 
 ## Dependencies & deploy order
 1. Reason codes (`lost_sales`) and alert type 15 tokens already exist in Prod (read-only check 11/17): all 13 codes active (CDN, DAMAGED, DEFECTIVE, DUPLICATE, ENTRY, LOST, OTHER, REFUSED, **SALESMEN**, SHIPPING, SHORTAGE, TRIM, WCB); tokens `reason_cd` 35, `new_order` 32, `order_number` 11, `customer_id` 43, `item_id` 36, `item_description` 4 are all registered to type 15. Nothing to create.
@@ -44,6 +44,12 @@ Note: `rma_flag = 'Y'` has no grid row (P21 adds it for type 15). Same as Prod a
 3. Read-only SQL check on Prod: where_clause text and the 2 grid rows match the table; `alert_message.sender_email_address` IS NULL; one recipient. Keep the result.
 4. **Go-live, one client save:** add To `servicerecovery@allsurfaces.com`, add BCC `mgoldyn@allsurfaces.com` (proof of delivery — there is no permanent send log for alerts), set the alert Active. Save once.
 5. Re-run the SQL check: `row_status_flag` 704, both recipients active, where_clause unchanged after the save, `alert_queued_mail` empty.
+
+## Prod build notes (11/25, verified by SQL)
+- Built by Mark in the client, Inactive; name is "RMA Reason Code for POI" (no ticket suffix). Correct: type, mode, where_clause, subject, header, recipients (servicerecovery@ To, Mark BCC), queue empty.
+- **Fix 1:** New Order = Yes grid row stored inactive (705); enable in the client, confirm 704 and where_clause still has `new_order = 'Y'`.
+- **Fix 2:** sender must be NULL (tested) or the Prod standard noreply@allsurfaces.com; it was saved as ` noreply@allsurfaces.com` with a leading space (24 chars).
+- **Fix 3:** trailing CRLF after the item line is stripped by the client. `line_item` is a `text` column: use `CAST(line_item AS varchar(max))` in SQL (RIGHT() fails, Msg 8116). Guarded UPDATE on alert_message 112 given to Mark; not yet confirmed applied. After Monday's go-live save, recheck the break.
 
 ## Verification
 - **Do not enter a fake RMA in Prod** (it would be a real record and would email POI). Wait for the first real RMA with a listed reason.
