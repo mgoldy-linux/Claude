@@ -109,7 +109,7 @@ SELECT
         WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND tr.qty_transferred = 0 THEN 2
         -- v4 2026-11-24: shipped-but-unreceived rounding residue with header shipped_flag still 'n' (8413055) -> status 7, not 3
         WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NULL
-             AND ISNULL(sl.sku_qty_shipped, 0) > 0
+             AND ISNULL(sl.sku_qty_shipped, 0) > 0 AND ISNULL(sl.sku_qty_shipped, 0) <> tl.qty_to_transfer   -- residue only: exact-equal rows untouched (25 Nov verify: 61 exact rows on 3 transfers 125->121 would have changed)
              AND ABS(tl.qty_to_transfer - ISNULL(sl.sku_qty_shipped, 0)) < 0.0001 THEN 7
         WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NULL THEN 3 -- 974 = Partial Ship status
         WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NOT NULL THEN 4
@@ -207,7 +207,7 @@ LEFT JOIN transfer_status_lookup tsl
             WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND tr.qty_transferred = 0 THEN 2
             -- v4 2026-11-24: shipped-but-unreceived rounding residue with header shipped_flag still 'n' (8413055) -> status 7, not 3
             WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NULL
-                 AND ISNULL(sl.sku_qty_shipped, 0) > 0
+                 AND ISNULL(sl.sku_qty_shipped, 0) > 0 AND ISNULL(sl.sku_qty_shipped, 0) <> tl.qty_to_transfer   -- residue only: exact-equal rows untouched (25 Nov verify: 61 exact rows on 3 transfers 125->121 would have changed)
                  AND ABS(tl.qty_to_transfer - ISNULL(sl.sku_qty_shipped, 0)) < 0.0001 THEN 7
             WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NULL THEN 3
             WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NOT NULL THEN 4

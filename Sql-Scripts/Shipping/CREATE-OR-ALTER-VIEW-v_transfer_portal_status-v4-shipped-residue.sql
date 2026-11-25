@@ -3,7 +3,7 @@
 --  shipped_flag = 'n' when the shipment is a hair short (1.999999992 of 2), so the row hit the status-3 branch first and showed
 --  "Shipped Partial" on the Ship half of Open Transfers.
 --  (c) NEW first branch ahead of status 3: printed 'y', header shipped_flag 'n', shipment row_status_flag 974, nothing received,
---      shipped > 0 and within 0.0001 of qty_to_transfer -> status 7 (both CASE copies). Status 7 is hidden by Ship V10 (hides 7-12)
+--      shipped > 0, within 0.0001 of but NOT exactly equal to qty_to_transfer -> status 7 (both CASE copies; exact-equal rows are untouched, as in v3). Status 7 is hidden by Ship V10 (hides 7-12)
 --      and still listed by Rec V9P (hides 1,2,5,6), so the destination can still receive it.
 --  Everything else is unchanged from v3 (status-7 tolerance for shipped_flag 'y', received-residue filter, WHERE clause).
 --  Deploy: Play first, then Prod after VERIFY-v_transfer_portal_status-v4-readonly.sql. Rollback = rerun the v3 script (same folder).
@@ -115,7 +115,7 @@ SELECT
         WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND tr.qty_transferred = 0 THEN 2
         -- v4 2026-11-24: shipped-but-unreceived rounding residue with header shipped_flag still 'n' (8413055) -> status 7, not 3
         WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NULL
-             AND ISNULL(sl.sku_qty_shipped, 0) > 0
+             AND ISNULL(sl.sku_qty_shipped, 0) > 0 AND ISNULL(sl.sku_qty_shipped, 0) <> tl.qty_to_transfer   -- residue only: exact-equal rows untouched (25 Nov verify: 61 exact rows on 3 transfers 125->121 would have changed)
              AND ABS(tl.qty_to_transfer - ISNULL(sl.sku_qty_shipped, 0)) < 0.0001 THEN 7
         WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NULL THEN 3 -- 974 = Partial Ship status
         WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NOT NULL THEN 4
@@ -212,7 +212,7 @@ LEFT JOIN transfer_status_lookup tsl
             WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND tr.qty_transferred = 0 THEN 2
             -- v4 2026-11-24: shipped-but-unreceived rounding residue with header shipped_flag still 'n' (8413055) -> status 7, not 3
             WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NULL
-                 AND ISNULL(sl.sku_qty_shipped, 0) > 0
+                 AND ISNULL(sl.sku_qty_shipped, 0) > 0 AND ISNULL(sl.sku_qty_shipped, 0) <> tl.qty_to_transfer   -- residue only: exact-equal rows untouched (25 Nov verify: 61 exact rows on 3 transfers 125->121 would have changed)
                  AND ABS(tl.qty_to_transfer - ISNULL(sl.sku_qty_shipped, 0)) < 0.0001 THEN 7
             WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NULL THEN 3
             WHEN th.printed = 'y' AND th.shipped_flag = 'n' AND sl.row_status_flag = 974 AND rl.qty_received IS NOT NULL THEN 4
