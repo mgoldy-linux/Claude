@@ -10,6 +10,7 @@ Each guide covers: artifact(s) & ticket · target environments · dependency & d
 
 | Ticket | Title | Status |
 |--------|-------|--------|
+| (no ticket) | [Customer tab SALESREP DETAIL IIS portal (CM + CMI) - kb_ removal](customer-tab-salesrep-detail-iis.md) | 🔵 **Prepared 11/30, not deployed; manager equivalence vs kb_view_salesrep still to verify.** |
 | SA 59679 | [Departed rep emails on rep contacts (22 contact UPDATEs, Low Margin alert recipient)](SA-59679-departed-rep-emails-on-rep-contacts.md) | 🟢 **Applied on Play + Prod 11/23 (per Mark): contact 1063 + 21 more set to NULL. Mark watching for mail to Kevin; no-login reps and root cause (default rep assignment) still open.** |
 | SA 59579 | [Open Orders Portal Transfer ID (view + drill rows + 3 portal .srd)](SA-59579-open-orders-portal-transfer-id.md) | 🟡 **Working in Play 11/20 (Team, ALL, MINE); UAT reply to Justine sent for drafting; Prod NOT deployed.** Needs Prod hash check of `asi_view_csr_open_orders`, then views -> drill rows -> .srd (original names). |
 | SA 59311 | [RMA reason-code alert to POI (alert type 15, built in client)](SA-59311-rma-reason-code-alert-to-poi.md) | 🟡 **LIVE in Prod 11/30.** First ticket #60,116: P1 + blank Request user; sender `<taker_email>` proven in Play, Prod change waits on Tony (priority, notifications). |
