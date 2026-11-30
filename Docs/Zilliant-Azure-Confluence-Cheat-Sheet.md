@@ -24,12 +24,13 @@ Tip: press `/` to search ("pipeline", "Seq", "Hangfire").
 
 Direct link to pipelines: https://dev.azure.com/AllSurfaces/Zilliant/_build
 
-## Seq and Hangfire (logs and schedules) - host ASZILAPI01-DEV (100.64.1.11)
-Found 11/25: this host accepts connections from Mark's PC on both ports (TCP test only; pages not opened by Claude).
-- Seq (logs): http://aszilapi01-dev.ahi.local:5341/ - needs a login (ask Oleksandr/Jossy). Probable, not confirmed.
-- Hangfire dashboard: http://aszilapi01-dev.ahi.local:5012/hangfire - look only at Recurring Jobs and Failed; never Trigger now / Delete / Requeue.
-- Dev and UAT share this host, so check the page for which environment you are looking at.
-- `localhost:5341` / `localhost:5012` in screenshots and the README means the machine running the service (here, probably this host).
+## Seq and Hangfire (logs and schedules) - on the sync server (corrected 11/30)
+Server names (DNS, checked 11/30): `aszilapi01-dev.ahi.local` = 100.64.1.15 (Dev; Dev and UAT share it); `aszilapi01.ahi.local` = 100.64.1.16 (no -dev/-prod in the name; Prod? NOT confirmed - ask). `aszilapi01-dev01` / `-prod01` do not exist. 100.64.1.11 is `webapps` (an earlier note wrongly listed it as the Dev host).
+Remote Desktop: Mark signed in to both Dev and 100.64.1.16 on 11/30 (domain AHI, user mgoldyn). Do not retry failed logins (lockout risk).
+- Seq (logs): `http://localhost:5341/` inside the server (IE 11 only there; use Edge/Chrome from your PC: `http://aszilapi01-dev.ahi.local:5341/`). It EXISTS but asks for a LOGIN - Jossy asked for access 11/30. Do not guess credentials. Which of the two servers showed the login: not recorded.
+- Hangfire dashboard: `:5012/hangfire` - not opened yet. Look only at Recurring Jobs and Failed; never Trigger now / Delete / Requeue.
+- Dev and UAT share the Dev host, so check the page for which environment you are looking at.
+- `localhost:5341` / `localhost:5012` in screenshots and the README means the machine running the service.
 
 ## Vocabulary
 - Pipeline: automated checklist that builds/tests/installs the code. Run = one execution. Stage/step = parts of a run.
