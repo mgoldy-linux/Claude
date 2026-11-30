@@ -69,5 +69,11 @@ Note: `rma_flag = 'Y'` has no grid row (P21 adds it for type 15). Same as Prod a
 
 Not run: non-RMA control order; DN (inactive, cannot be selected); the logistics-surcharge line; the line-break change made 11/17 PM. Play alert 8 "RMA - Credit Only" was turned off by Mark during testing (it emails a real person).
 
+## Live state + SysAid requester (11/30)
+- **LIVE in Prod 11/30 7:50 AM**, verified by SQL (Active, where_clause, both grid rows 704, sender 23 chars, line item 58 bytes CRLF, recipients, queue empty). The 3 build fixes held.
+- First real RMA 6293628 (CDN) -> SysAid ticket #60,116 (CX queue): **P1 Critical, Request user blank.** Cause: SysAid maps the sender to a SysAid user; noreply@allsurfaces.com is not one. Jessica wants a lower priority and "Service Recovery" as requester.
+- **Option under test:** set sender to `<taker_email>` (resolves to the P21 user who ENTERS the RMA; proven in Play with Mark and ISLAND2, mail server accepts it, SPF pass). Risks: SysAid user must exist for every taker (two use @shagtools.com; ISLAND1/ISLAND2 have blank email in Prod), and that person may get SysAid "request created" notifications. Waiting on Tony (priority source; notifications). Fallbacks: SysAid user for noreply@, or SysAid default requester.
+- To apply: Mark edits the sender in the client (no leading space), saves; then verify by SQL that sender = `<taker_email>`, where_clause keeps new_order='Y', both grid rows 704, line item still 58 bytes. Compare the next real ticket with #60,116.
+
 ## Rollback
 - Prod: set the alert Inactive in Alert Maintenance (or remove the servicerecovery@ recipient). Nothing else changes, so nothing else to revert. Delete the alert later once it is confirmed unused.
