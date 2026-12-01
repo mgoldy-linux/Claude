@@ -49,7 +49,7 @@ namespace asi_RMA_Reason_Note_Validator_ns
         // If that function is ever replaced, keep these labels in step with it.
         private static readonly string[] TemplateLabels =
         {
-            "Original Order #:", "Restock Fee:", "Return Status:",                 // class RMA
+            "Original Order #:", "Restock Fee:", "Return Status:", "Reason:",   // class RMA (Reason: added 12/1 per Jessica)
             "Reason for Credit Only:", "Replacement Order #:"                      // class RMA Credit Only
         };
 

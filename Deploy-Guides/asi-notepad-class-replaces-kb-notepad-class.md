@@ -99,3 +99,9 @@ Rule Manager: set `asi_Notepad_Class` inactive and `kb_Notepad_Class` active; re
 - To change a default note later: edit the table in `asi_Notepad_Class.cs`, bump the version, rebuild, copy, recycle. (Before: edit a SQL function.)
 - Prod has the same registration as BRR (uid 57, checked in the nightly DW restore 12/1). Re-check the Prod row before cutover (uids and flags differ per environment).
 - Flagged and left alone: `CSharp\kb_Order_Validator_v2.cs` (`kb_` retirement candidate).
+
+## Change 12/1 (Jessica Martin, SA 60000): RMA template gets a Reason line
+- Class **RMA** now fills four lines: `Original Order #:` / `Restock Fee:` / `Return Status:` / `Reason:`. RMA Credit Only is unchanged.
+- Version **1.0.1.0** (12,288 bytes). This is an intentional difference from the old SQL function, so the 52/52 equivalence proof no longer applies to the RMA row (all other rows unchanged).
+- Deploy order: the SA 60000 validator (1.0.4.0, below) FIRST, then this DLL. If this DLL went first, a template-only note would contain the `Reason:` label, which the old validator counts as real text.
+- Test: pick class RMA, expect four lines with Topic `RMA`; save a CDN RMA with the template untouched, expect the block popup.

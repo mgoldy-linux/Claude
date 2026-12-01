@@ -68,7 +68,7 @@ namespace asi_Notepad_Class_ns
             { "Pricing Adjusted for 25pct Tariff", new ClassDefault { Topic = "Price Adjusted", Mandatory = "Y",
                 Text = "Pricing has been adjusted to include the 25 percent tariff on products from China." } },
             { "RMA", new ClassDefault { Topic = "RMA", Mandatory = "Y",
-                Text = "Original Order #: \r\nRestock Fee: \r\nReturn Status: " } },
+                Text = "Original Order #: \r\nRestock Fee: \r\nReturn Status: \r\nReason: " } },
             { "RMA Credit Only", new ClassDefault { Topic = "RMA Credit Only", Mandatory = "Y",
                 Text = "Original Order #: \r\nReason for Credit Only: \r\nReplacement Order #: " } },
             { "Sale Day Pricing: Ship Deadline Extended", new ClassDefault { Topic = "Sale Day Ship Extension", Mandatory = "Y",

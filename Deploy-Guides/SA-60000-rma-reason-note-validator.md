@@ -185,3 +185,8 @@ This supersedes any binding line above that says `d_oe_header` / `rma_flag`. The
 
 Binary: the 1.0.2.0 DLL tested in BRR (9,216 bytes, SHA-256 starts 0BC6F9D9A2F3). Copy THAT file between environments; do not rebuild per environment.
 Source on disk had the temporary 1.0.3.0 diagnostic removed 12/1 (code now equals 1.0.2.0; a rebuild is not byte-identical, which is normal).
+
+## Change 12/1 (Jessica Martin): `Reason:` added to the RMA template labels
+- `TemplateLabels` now also strips `Reason:` (class RMA template gained a Reason line in `asi_Notepad_Class` 1.0.1.0). Validator version **1.0.4.0** (9,216 bytes).
+- Retested offline against the built DLL (7 cases, all pass): the new 4-line template untouched = blank; old 3-line template and Credit Only template untouched = blank; `Reason: damaged on arrival`, an Original Order # filled in, and free text = real note; empty = blank.
+- Deploy this DLL BEFORE `asi_Notepad_Class` 1.0.1.0 in every environment, then recycle the pool. Re-check the 7 data elements after any Rule Manager save (no registration change is needed, only a DLL replace).
