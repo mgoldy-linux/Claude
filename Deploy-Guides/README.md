@@ -10,6 +10,8 @@ Each guide covers: artifact(s) & ticket · target environments · dependency & d
 
 | Ticket | Title | Status |
 |--------|-------|--------|
+| SA 60000 | [RMA reason Other/CDN requires an order note (asi_RMA_Reason_Note_Validator)](SA-60000-rma-reason-note-validator.md) | 🟡 **BRR tested; Play registered 12/1, UAT sent to Jessica.** Prod not started. The real registration table (BRR uid 167) is at the bottom of the guide. |
+| (SA 60000 spin-out) | [asi_Notepad_Class replaces kb_Notepad_Class](asi-notepad-class-replaces-kb-notepad-class.md) | 🟡 **BRR active (kb inactive), Play registered 12/1.** Execute() inside P21 not confirmed by me. Prod not started; kb_ objects stay until Prod runs clean. |
 | (no ticket) | [Customer tab SALESREP DETAIL IIS portal (CM + CMI) - kb_ removal](customer-tab-salesrep-detail-iis.md) | 🔵 **Prepared 11/30, not deployed; manager equivalence vs kb_view_salesrep still to verify.** |
 | SA 59679 | [Departed rep emails on rep contacts (22 contact UPDATEs, Low Margin alert recipient)](SA-59679-departed-rep-emails-on-rep-contacts.md) | 🟢 **Applied on Play + Prod 11/23 (per Mark): contact 1063 + 21 more set to NULL. Mark watching for mail to Kevin; no-login reps and root cause (default rep assignment) still open.** |
 | SA 59579 | [Open Orders Portal Transfer ID (view + drill rows + 3 portal .srd)](SA-59579-open-orders-portal-transfer-id.md) | 🟡 **Working in Play 11/20 (Team, ALL, MINE); UAT reply to Justine sent for drafting; Prod NOT deployed.** Needs Prod hash check of `asi_view_csr_open_orders`, then views -> drill rows -> .srd (original names). |
