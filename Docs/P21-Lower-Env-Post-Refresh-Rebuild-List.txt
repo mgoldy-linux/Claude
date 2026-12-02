@@ -62,6 +62,14 @@ A. EVERY LOWER ENV, EVERY REFRESH  (Dev, Play, Training, BRR, Upgrade)
       removes it, Prod does not have it yet) and check with Deploy-Guides\zilliant-customer-view.md.
       Leave out: Wood Dale JJONES/JHANSEN/EROVELLO (Jossy is clearing their ops_region), CLEACH
       (departed), LMORENO/MMAY (comma lists, never matched).
+  12. Zilliant sync status (added 2026-12-02, Mark). Zilliant's staging DBs sit on P21Dev.allsurfaces.com:
+      ZilliantDev (Dev) and ZilliantQA (BRR/UAT). After each refresh clear the sync status table:
+        TRUNCATE TABLE ZilliantDev.dbo.SyncStatus   -- Dev refresh
+        TRUNCATE TABLE ZilliantQA.dbo.SyncStatus    -- BRR refresh
+      Now automated as "Phase 2D" in After-P21Dev-Refresh.ps1 and After-P21BusinessRules-Refresh.ps1
+      (C:\PowerShell-Scripts\SQL-Refresh; not run yet, backups in C:\_P25\*.bak-20261202). Check the
+      log for "2D: TRUNCATE" OK. What SyncStatus holds is not confirmed (likely the last-run position,
+      so the next sync may resend from the start date); tell Zilliant before the first refresh.  Needed on: Dev, BRR.
 
 ========================================================================
 B. P21Dev  (kept deliberately small - Mark's decision 2026-11-04)
