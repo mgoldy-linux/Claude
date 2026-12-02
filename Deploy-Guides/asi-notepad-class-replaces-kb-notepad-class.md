@@ -105,3 +105,10 @@ Rule Manager: set `asi_Notepad_Class` inactive and `kb_Notepad_Class` active; re
 - Version **1.0.1.0** (12,288 bytes). This is an intentional difference from the old SQL function, so the 52/52 equivalence proof no longer applies to the RMA row (all other rows unchanged).
 - Deploy order: the SA 60000 validator (1.0.4.0, below) FIRST, then this DLL. If this DLL went first, a template-only note would contain the `Reason:` label, which the old validator counts as real text.
 - Test: pick class RMA, expect four lines with Topic `RMA`; save a CDN RMA with the template untouched, expect the block popup.
+
+
+## Prod go-live 12/2 (actual)
+- Prod uids: `asi_Notepad_Class` 165, `asi_RMA_Reason_Note_Validator` 166 (BRR 168/167, Play 166/165). Registered inactive, then activated by Mark 12/2 ~3:45 PM; `kb_Notepad_Class` (uid 57) set inactive in the same step.
+- Pre-activation check caught two element errors (notepad rule missing `topic`; validator had `d_dw_oe_hdr_notepad_dataentry.topic` where `.order_no` belongs). Mark fixed; re-read in SQL = 4 and 7 elements, settings identical to BRR. Always re-read after saving.
+- DLLs on the Prod share (`\\asp21fs1.ahi.local\Prod\BusinessRulesDLL`): validator 1.0.4.0 (172F435474A4), notepad 1.0.1.0 (21B0CBE68B59), copied 12/1 5:27 PM. These Reason-line builds had only an offline test (7/7); Play still had 1.0.2.0 / 1.0.0.0.
+- Open: existing-notes backfill (blank `Reason:` line) waits on Jessica. Script pattern: `Sql-Scripts\SA60000-Play-Add-Reason-Line-5-Notes-TEST.sql` (pinned note_ids, backup table, count-checked transaction). Prod needs IT approval, small batches, tell Tony first.
