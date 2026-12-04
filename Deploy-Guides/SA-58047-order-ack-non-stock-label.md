@@ -1,6 +1,6 @@
 # Deployment Guide - SA 58047 Non-Stock label on the Order Acknowledgement
 
-> Status 2026-12-03: LIVE in Prod (per Mark, who did the Prod steps; Claude did not touch Prod). Waiting for ticket confirmation, then close.
+> Status 2026-12-04: LIVE in Prod since 12/3 (per Mark, who did the Prod steps; Claude did not touch Prod). Ticket CLOSED 12/4 - confirmed working.
 
 ## Artifact(s)
 - Order Ack **line datastream** (`LINEXXXDEF`): adds `LEFT JOIN inv_loc` on the line's ship-from location and returns `inv_loc.stockable` (Crystal sees it as `LINEXXXDEF.INV_LOC_STOCKABLE`). Reference scripts: `Sql-Scripts\Crystal\OrderAck-Line-Datastream-Test.sql` (v1 = current datastream made runnable in SSMS) and `OrderAck-Line-Datastream-Test-v2-inv_loc.sql` (v2 = v1 + the join). Neither has been run or compiled by Claude.
