@@ -10,6 +10,7 @@ Each guide covers: artifact(s) & ticket · target environments · dependency & d
 
 | Ticket | Title | Status |
 |--------|-------|--------|
+| SA 60567 | [Supplier buyer mass update](SA-60567-supplier-buyer-mass-update.md) | Done in Prod 2026-12-04, verified |
 | SA 60000 | [RMA reason Other/CDN requires an order note (asi_RMA_Reason_Note_Validator)](SA-60000-rma-reason-note-validator.md) | 🟢 **LIVE in Prod 12/2.** Existing-notes backfill approved by Jessica 12/3, Prod script `Sql-Scripts\SA60000-PROD-Add-Reason-Line-RMA-Notes.sql` written, planned for the night of 12/3 (not confirmed run). Registration table (BRR uid 167) and backfill steps are in the guide. |
 | (SA 60000 spin-out) | [asi_Notepad_Class replaces kb_Notepad_Class](asi-notepad-class-replaces-kb-notepad-class.md) | 🟡 **BRR active (kb inactive), Play registered 12/1.** Execute() inside P21 not confirmed by me. Prod not started; kb_ objects stay until Prod runs clean. |
 | (no ticket) | [Customer tab SALESREP DETAIL IIS portal (CM + CMI) - kb_ removal](customer-tab-salesrep-detail-iis.md) | 🔵 **Prepared 11/30, not deployed; manager equivalence vs kb_view_salesrep still to verify.** |
