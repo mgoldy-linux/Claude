@@ -1,10 +1,10 @@
 # Deployment Guide — SA 59579 Open Orders Portal Transfer ID
 
-> Produced during development. Status 11/20/2026: **built and working in Play; Prod NOT deployed.** Update as the artifacts change.
+> Produced during development. Status 12/4/2026: **built and verified in Play by Mark (Team, ALL, MINE, incl. one row per transfer); Prod install planned 12/4 afternoon - not confirmed done.** Update as the artifacts change.
 
 ## Artifact(s)
 - `asi_view_oe_line_transfer` — NEW view, one row per TRANSFER on an order line (`order_no`, `line_no`, `transfer_no`; every live T/X link, DISTINCT) - changed 12/3 from one row per line / MAX. Used by the two Back Order portals. Script: `Sql-Scripts\Portals\SA59579-Play-01-Create-asi_view_oe_line_transfer.sql` (Play wording; change `USE` for Prod).
-- `asi_view_csr_open_orders` — Team portal view, `transfer_no` added as the LAST column via an aggregate OUTER APPLY. File: `Portals\SA-59579\asi_view_csr_open_orders.SA59579.sql` (rollback = `Portals\SA-48732\asi_view_csr_open_orders.sql`).
+- `asi_view_csr_open_orders` — Team portal view, `transfer_no` added as the LAST column via an OUTER APPLY (SELECT DISTINCT transfer_no = one row per transfer since 12/3). File: `Portals\SA-59579\asi_view_csr_open_orders.SA59579.sql` (rollback = `Portals\SA-48732\asi_view_csr_open_orders.sql`).
 - `dc_nav_drill` rows (click-through Transfer # -> Transfer Entry): `Sql-Scripts\Portals\SA59579-Play-03-Transfer-Drill-Rows.sql` (original window names). Play-only extras: 03c (`_v1` test windows), 03d (MINE column `asi_view_oe_line_transfer_transfer_no`), 03b (my_open_orders_v2, out of scope), 04 (ISLAND2 test orders).
 - Portal DataWindows (`.srd`, UTF-16LE + BOM): `csr_open_order_team.srd`, `csr_open_bo_req_due_dates.srd` (ALL), `csr_open_bo_req_due_dates_mine.srd`. Queries: `Portals\SA-59579\*.retrieve.TRANSFER.sql` and the `.PERF.sql` variants (performance-tested alternatives; pick ONE per portal).
 - Ticket: SA 59579 (requester Justine Daugherty). Portal docs: `Docs\Portal-Doc-CSR-Open-*.docx` (Custom Objects section lists the new view).
@@ -40,3 +40,8 @@
 
 ## Open decisions
 - With Justine: completed transfers (shown today), which tabs. Optional: MY OPEN ORDERS V2 (still on kb_view_salesrep / kb_fn_get_*).
+
+## Play test notes 12/4
+- Team in Play hides the 12/3 example orders (takers LBAKER/LROSS/SBANTNER have users.delete_flag='Y' in Play, stale vs Prod; Prod users are active). Use order 6212848 (ELOPEZ, lines 9/34/45 = 3 transfers each) and 5611032 line 10; all of the examples show on ALL.
+- ISLAND2 is role 2 Branch Manager in Play (not Purchasing); it showed on ALL, not Team, and needs a MINE portal assignment. Script 07 moves order 6212848 to ISLAND2 for the MINE test (Play only, not for Prod).
+- Prod: MINE .srd query must keep `<user_id>` (a local PERF copy had the taker hard-coded); the MINE drill-row column name must match the DataWindow column.

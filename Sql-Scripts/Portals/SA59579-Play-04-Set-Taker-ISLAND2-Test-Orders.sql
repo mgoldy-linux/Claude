@@ -1,6 +1,6 @@
 -- SA 59579 - Play ONLY (P21Dev.allsurfaces.com, database P21Play). Test data change: give 5 open Disp T orders that have a
 -- transfer to taker ISLAND2 so the MINE portal (logged in as ISLAND2) can be tested. Chosen 11/20/2026 on Play: one open Disp T line each.
--- NOTE: ISLAND2 is role 6 (Purchasing). It will show in MINE, but NOT in CSR Open Orders Team (CS roles only) and NOT in
+-- NOTE: ISLAND2 is role 2 (Branch Manager, checked 12/4; earlier note said Purchasing). It shows in MINE and Back Order ALL, but NOT in CSR Open Orders Team (CS roles only); (old note: ALL excludes taker roles 6 and 5)
 -- Back Order ALL (excludes taker roles 6 and 5). ISLAND2 must also have access to the MINE portal (role or direct assignment).
 -- Each UPDATE checks the current taker, so a re-run changes nothing. Rollback is at the bottom.
 USE P21Play;
