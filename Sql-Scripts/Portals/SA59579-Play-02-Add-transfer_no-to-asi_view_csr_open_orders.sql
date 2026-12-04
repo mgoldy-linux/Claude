@@ -72,12 +72,13 @@ LEFT JOIN inv_mast AS im
 LEFT JOIN oe_line_ud AS oelud
     ON oelud.order_no = oel.order_no
    AND oelud.line_no = oel.line_no
--- SA 59579: transfer # only for Disposition T lines. An aggregate OUTER APPLY returns exactly one row per line
--- (NULL when there is no transfer), so it cannot multiply rows, and it SEEKS oe_line_po per T line instead of
--- scanning it. Measured on Play: +8% reads / no extra CPU, versus +14% reads / +55% CPU for a join to a grouped view.
+-- SA 59579: transfer # only for Disposition T lines, ONE ROW PER TRANSFER (Justine 12/3: show every transfer on the line).
+-- A line with several live transfers therefore appears once per transfer (17 of 3,167 open Disp T lines on the DW, +22 rows);
+-- a line with none still gets one row with a NULL transfer. DISTINCT because a transfer can be linked to the same line twice.
+-- Measured on Play vs the one-row (MAX) version: reads +5%, CPU 0.32 s -> 0.57 s warm; every old row is still returned (EXCEPT 0).
 -- Same link rules as asi_view_oe_line_transfer: connection_type T and X, transfer header and line not deleted.
 OUTER APPLY (
-        SELECT MAX(olp.po_no) AS transfer_no
+        SELECT DISTINCT olp.po_no AS transfer_no
         FROM dbo.oe_line_po AS olp
         INNER JOIN dbo.transfer_hdr AS th
             ON th.transfer_no = olp.po_no

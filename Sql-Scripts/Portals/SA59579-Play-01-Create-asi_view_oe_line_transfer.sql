@@ -8,11 +8,11 @@ USE P21Play;
 GO
 CREATE OR ALTER VIEW dbo.asi_view_oe_line_transfer
 AS
--- One row per order line (order_no, line_no) so a portal LEFT JOIN can never multiply rows.
--- More than one live transfer on a line is rare (21 of ~3,800 open Disp T lines): show the highest number (latest).
-SELECT  olp.order_number AS order_no,
+-- One row per TRANSFER on an order line (order_no, line_no, transfer_no). 12/3: Justine wants every transfer shown, so a line with
+-- several live transfers appears once per transfer in the portal (rare: 17 of 3,167 open Disp T lines on the DW). DISTINCT: a transfer can be linked twice.
+SELECT DISTINCT olp.order_number AS order_no,
         olp.line_number  AS line_no,
-        MAX(olp.po_no)   AS transfer_no
+        olp.po_no        AS transfer_no
 FROM    dbo.oe_line_po AS olp
 INNER JOIN dbo.transfer_hdr AS th
         ON th.transfer_no = olp.po_no
@@ -23,16 +23,16 @@ INNER JOIN dbo.transfer_line AS tl
        AND tl.delete_flag = 'N'
 WHERE   olp.connection_type IN ('T','X')   -- both are transfer links (CSR ORDERS MISSING XFERS counts both)
   AND   olp.delete_flag = 'N'
-GROUP BY olp.order_number, olp.line_number;
+;
 GO
 GRANT SELECT ON dbo.asi_view_oe_line_transfer TO p21_application_role;
 GRANT SELECT ON dbo.asi_view_oe_line_transfer TO PxxiUser;
 GO
 
 -- ---- checks (read-only) ----
--- A. duplicate keys must be ZERO
-SELECT COUNT(*) AS dup_keys FROM (SELECT order_no, line_no FROM dbo.asi_view_oe_line_transfer
-                                  GROUP BY order_no, line_no HAVING COUNT(*) > 1) d;
+-- A. duplicate (order, line, transfer) keys must be ZERO
+SELECT COUNT(*) AS dup_keys FROM (SELECT order_no, line_no, transfer_no FROM dbo.asi_view_oe_line_transfer
+                                  GROUP BY order_no, line_no, transfer_no HAVING COUNT(*) > 1) d;
 
 -- B. open Disp T lines (the CSR Open Order Team filters): how many now show a transfer #
 SELECT COUNT(*)                                             AS open_T_lines,

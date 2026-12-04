@@ -15,9 +15,9 @@
 */
 CREATE OR ALTER VIEW dbo.asi_view_oe_line_transfer
 AS
-SELECT  olp.order_number AS order_no,
+SELECT DISTINCT olp.order_number AS order_no,
         olp.line_number  AS line_no,
-        MAX(olp.po_no)   AS transfer_no
+        olp.po_no        AS transfer_no
 FROM    oe_line_po AS olp
 INNER JOIN transfer_hdr AS th
         ON th.transfer_no = olp.po_no
@@ -30,7 +30,7 @@ INNER JOIN transfer_line AS tl
 -- transfer is still created. (MISSING XFERS only counts OPEN transfers - that is its job. CONFIRM with Justine.)
 WHERE   olp.connection_type IN ('T','X')
   AND   olp.delete_flag = 'N'
-GROUP BY olp.order_number, olp.line_number;
+;
 GO
 GRANT SELECT ON dbo.asi_view_oe_line_transfer TO p21_application_role;
 GRANT SELECT ON dbo.asi_view_oe_line_transfer TO PxxiUser;

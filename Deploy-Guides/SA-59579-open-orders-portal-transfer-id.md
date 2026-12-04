@@ -3,7 +3,7 @@
 > Produced during development. Status 11/20/2026: **built and working in Play; Prod NOT deployed.** Update as the artifacts change.
 
 ## Artifact(s)
-- `asi_view_oe_line_transfer` — NEW view, one row per order line (`order_no`, `line_no`, `transfer_no` = MAX of live T/X links). Used by the two Back Order portals. Script: `Sql-Scripts\Portals\SA59579-Play-01-Create-asi_view_oe_line_transfer.sql` (Play wording; change `USE` for Prod).
+- `asi_view_oe_line_transfer` — NEW view, one row per TRANSFER on an order line (`order_no`, `line_no`, `transfer_no`; every live T/X link, DISTINCT) - changed 12/3 from one row per line / MAX. Used by the two Back Order portals. Script: `Sql-Scripts\Portals\SA59579-Play-01-Create-asi_view_oe_line_transfer.sql` (Play wording; change `USE` for Prod).
 - `asi_view_csr_open_orders` — Team portal view, `transfer_no` added as the LAST column via an aggregate OUTER APPLY. File: `Portals\SA-59579\asi_view_csr_open_orders.SA59579.sql` (rollback = `Portals\SA-48732\asi_view_csr_open_orders.sql`).
 - `dc_nav_drill` rows (click-through Transfer # -> Transfer Entry): `Sql-Scripts\Portals\SA59579-Play-03-Transfer-Drill-Rows.sql` (original window names). Play-only extras: 03c (`_v1` test windows), 03d (MINE column `asi_view_oe_line_transfer_transfer_no`), 03b (my_open_orders_v2, out of scope), 04 (ISLAND2 test orders).
 - Portal DataWindows (`.srd`, UTF-16LE + BOM): `csr_open_order_team.srd`, `csr_open_bo_req_due_dates.srd` (ALL), `csr_open_bo_req_due_dates_mine.srd`. Queries: `Portals\SA-59579\*.retrieve.TRANSFER.sql` and the `.PERF.sql` variants (performance-tested alternatives; pick ONE per portal).
@@ -35,5 +35,8 @@
 ## Rollback
 - Portals: copy the dated backup `.srd` back. Team view: re-run `Portals\SA-48732\asi_view_csr_open_orders.sql`. Drill rows: `DELETE FROM dbo.dc_nav_drill WHERE source_window='w_portal' AND dest_window='w_transfer_entry_sheet' AND source_datawindow IN ('udp_csr_open_order_team','udp_csr_open_bo_req_due_dates_mine','udp_csr_open_bo_req_due_dates');` `DROP VIEW dbo.asi_view_oe_line_transfer;` only after the `.srd` files are reverted.
 
+## Decision 12/3 - show every transfer (Justine)
+- Justine wants ALL transfers on a line, clickable. Built as one portal row per transfer (like the Back Order portals already do for several POs). Play script: `Sql-Scripts\Portals\SA59579-Play-06-Show-All-Transfers-Per-Line.sql` (both views, CREATE OR ALTER); Prod gets the same two view definitions (scripts 01 + 02 now hold them). On Prod data (DW 12/3): 17 of 3,167 open Disp T lines have several transfers, +22 rows. Qty/value on those lines count once per transfer. Measured on Play: Team reads +5% / CPU 0.32 -> 0.57 s warm; Back Order ALL reads -10%; MINE -1%; EXCEPT 0 both ways ignoring transfer_no. No `.srd`, drill-row or column change.
+
 ## Open decisions
-- With Justine: several transfers per line (latest vs open only), completed transfers, which tabs. Optional: MY OPEN ORDERS V2 (still on kb_view_salesrep / kb_fn_get_*).
+- With Justine: completed transfers (shown today), which tabs. Optional: MY OPEN ORDERS V2 (still on kb_view_salesrep / kb_fn_get_*).
