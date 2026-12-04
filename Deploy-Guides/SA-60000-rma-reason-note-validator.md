@@ -198,3 +198,12 @@ Source on disk had the temporary 1.0.3.0 diagnostic removed 12/1 (code now equal
 - DLLs on the Prod share (`\\asp21fs1.ahi.local\Prod\BusinessRulesDLL`): validator 1.0.4.0 (172F435474A4), notepad 1.0.1.0 (21B0CBE68B59), copied 12/1 5:27 PM. These Reason-line builds had only an offline test (7/7); Play still had 1.0.2.0 / 1.0.0.0.
 - Open: existing-notes backfill (blank `Reason:` line) waits on Jessica. Script pattern: `Sql-Scripts\SA60000-Play-Add-Reason-Line-5-Notes-TEST.sql` (pinned note_ids, backup table, count-checked transaction). Prod needs IT approval, small batches, tell Tony first.
 - Play backfill test #2 (12/2): `Sql-Scripts\SA60000-Play-Add-Reason-Line-2026-Open-RMA-TEST.sql` - class RMA, RMA order, order_date 2026+, not completed/cancelled; 137 notes in Play; rolls back unless the changed count equals the target count; backup table `zz_sa60000_notepad_backup_2026open` (drop after the test). Result not reported to me.
+
+
+## Prod backfill of existing notes (12/3: approved by Jessica, planned for the night of 12/3)
+- Script: `Sql-Scripts\SA60000-PROD-Add-Reason-Line-RMA-Notes.sql` (database P21, run in SSMS after hours). Only `oe_hdr_notepad` is updated; no order is saved, so no alert or email fires.
+- Rows: class `RMA`, `delete_flag` N, note starts `Original Order #`, no `Reason:` yet, order is an RMA and not cancelled, order_date >= `@from_date` (default 2026-01-01), and (default) not completed. RMA-C and blank-class notes are NOT touched.
+- Order of work: (1) run with `@dry_run = 1`, note the count (DW counts 12/2 for scope reference: 1,041 in 2026, 233 open, 2,981 total; Play 2026+open = 137); (2) set `@dry_run = 0` and `@max_expected` = that count; the script refuses if the live count is larger; (3) it backs up the rows to `zz_sa60000_prod_notepad_backup`, updates in batches of 250 with a 2 s pause, prints running totals, then verifies `still_without = 0`.
+- Rollback: the restore UPDATE at the bottom of the script (from the backup table), then drop the table. Re-run is safe (notes with `Reason:` are skipped).
+- Scope Jessica approved was not stated to the author of the script; the defaults mirror the Play test. Confirm before running.
+- Before running: IT approval, tell Tony, off hours. Not verified by me: Play 137-note run result, the actual Prod count, the Prod run.
