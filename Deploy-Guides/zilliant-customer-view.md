@@ -23,6 +23,11 @@
 
 - Employee accounts (`customer_ud.employee = 'Y'`) stay in the view with `account_type = 'Other'` (spec item 4). An exclusion was tried 11/10 and reverted. All Tile, Inc. (1000260) carries the flag - looks wrong, confirm with Jossy.
 
+## Draft: product review copy (12/4, NOT deployed anywhere)
+- Jossy 12/2 asked to add PRODUCT (like the Customer Maintenance sales rep detail). Review script: `Sql-Scripts\Create\Create-asi_view_zilliant_customer_product_review.sql` -> `dbo.asi_view_zilliant_customer_product_review` (reads the live view; adds product_class_id/desc, product_rep_id/name/email, product_rep_status). Grain = customer x assigned commission class; customers with no mapping keep one NULL-product row.
+- Run on **P21Dev only** (needs the 12/2 live view there), then the CHECKS in the script (EXCEPT both ways = 0 rows, no duplicates). Rollback: `DROP VIEW dbo.asi_view_zilliant_customer_product_review;`. The live view is untouched.
+- Open with Jossy: grain (per class vs 2nd view), product = commission class?, return the rep (sentinel 1090, reps without email), unassigned classes, Sales Manager column (kb_table_sales_manager_values_all - kb_ dependency, left out), final name. After his answer: build the final view, redeploy Dev + BRR, update this guide.
+
 ## Backward-compatibility notes
 - New object only; nothing depends on it yet. SoftServe currently reads `p21_view_customer`.
 - The design doc paragraph still says RSM = `users_ud.sales_region` with a `row_status_flag = 704` tiebreak - out of date (users has no row_status_flag; now `rsm_terr`). Jossy to update.
