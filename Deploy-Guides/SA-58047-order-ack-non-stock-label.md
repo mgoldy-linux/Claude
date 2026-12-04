@@ -1,6 +1,6 @@
 # Deployment Guide - SA 58047 Non-Stock label on the Order Acknowledgement
 
-> Produced during development. Status 2026-11-17: built and sampled in Dev, waiting for user feedback / UAT. NOT in Prod.
+> Status 2026-12-03: LIVE in Prod (per Mark, who did the Prod steps; Claude did not touch Prod). Waiting for ticket confirmation, then close.
 
 ## Artifact(s)
 - Order Ack **line datastream** (`LINEXXXDEF`): adds `LEFT JOIN inv_loc` on the line's ship-from location and returns `inv_loc.stockable` (Crystal sees it as `LINEXXXDEF.INV_LOC_STOCKABLE`). Reference scripts: `Sql-Scripts\Crystal\OrderAck-Line-Datastream-Test.sql` (v1 = current datastream made runnable in SSMS) and `OrderAck-Line-Datastream-Test-v2-inv_loc.sql` (v2 = v1 + the join). Neither has been run or compiled by Claude.
@@ -9,7 +9,7 @@
 - Ticket: SA 58047 (requester Tyler Priewe, assignee Jossy Vadakkel)
 
 ## Target environments
-- P21Dev (SQL `P21Dev.allsurfaces.com`, database `P21Dev`) -> UAT -> Prod. Other lower envs not touched.
+- P21Dev (SQL `P21Dev.allsurfaces.com`, database `P21Dev`) -> UAT -> Prod (12/3). Play and BusinessRules were not touched and still carry the old report.
 
 ## Dependencies & deploy order
 1. Datastream change (join + column) first.
@@ -24,13 +24,21 @@
 - Kit header rows do not print on the Order Ack (only components), so the printed line count is one less than the ack view for orders with a kit.
 
 ## Deploy steps
-(Not written for Prod yet - pending UAT answers.) Dev steps as done by Mark: datastream edited, xsd updated, report saved, sample PDFs printed.
+Dev (Mark, 11/17): datastream edited, xsd updated, report saved, sample PDFs printed.
+
+Prod (Mark, 12/3, in this order):
+1. Pre-check: Prod object `d_script_order_acknowledgement_line_4305` exists; save its current `columns` / `join` / `script_col_syntax` text for rollback (match by object name, not uid).
+2. Back up the two Prod files with a dated name (`ACKNOWLEDGEMENTS_user-20261203-pre58047.rpt` / `.xsd`) - location not recorded.
+3. Datastream: add `inv_loc.stockable`, the `LEFT JOIN inv_loc` and the `inv_loc_stockable` script-column line to the Prod custom datastream (done by Mark, not verified by Claude).
+4. Copy ONLY `ACKNOWLEDGEMENTS_user.xsd` then `ACKNOWLEDGEMENTS_user.rpt` from `\\asp21fs1.ahi.local\Dev\CrystalReports` to the Prod `CrystalReports` folder. Do NOT drag the whole folder (Windows "Folder In Use" is the warning sign - a whole-folder paste would replace every Prod report).
+5. Check hashes: rpt `FA1BEFD9`, xsd `59E8DB83` (pre-copy Prod: rpt `A937E9D0`, xsd `1AB51EF6`).
 
 ## Verification
 - Preview order 6134959 (every line non-stock) -> expected: label on every printed line (7 lines, confirmed in the saved PDF).
 - Preview order 6134990 (mixed) -> expected: label on the first line only (confirmed in the saved PDF).
 - Long-description non-stock line: previewed by Mark 11/17 - fine (order numbers not recorded).
-- NOT yet checked: the Dc/Dd layout, the email path (Dev sends live email - confirm a test address first).
+- Prod (12/3, Mark): previewed a mixed and an all-non-stock order - looked good. DW-derived test orders (entered 12/2): mixed 6301277 / 6301255 / 6301249, all non-stock 6301273 / 6301261.
+- NOT yet checked: the Dc/Dd layout, the email path (test emails go to Mark himself, not the customer).
 - Sample PDFs: `Documents\Crystal\Order-Ack\AllNoneStock-OrderAck.pdf`, `OneNoneStock-OrderAck.pdf`.
 
 ## Rollback
