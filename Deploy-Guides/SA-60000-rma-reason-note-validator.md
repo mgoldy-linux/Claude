@@ -207,3 +207,4 @@ Source on disk had the temporary 1.0.3.0 diagnostic removed 12/1 (code now equal
 - Rollback: the restore UPDATE at the bottom of the script (from the backup table), then drop the table. Re-run is safe (notes with `Reason:` are skipped).
 - Scope Jessica approved was not stated to the author of the script; the defaults mirror the Play test. Confirm before running.
 - Before running: IT approval, tell Tony, off hours. Not verified by me: Play 137-note run result, the actual Prod count, the Prod run.
+- **Prod backfill DONE 12/3 8:17 PM:** `Sql-Scripts\SA60000-PROD-Add-Reason-Line-2026-Open-RMA.sql` - 131 of 131 notes (open 2026 RMAs, standard 3-line template). Verified read-only: exact text match to backup + CRLF + `Reason: `, 0 still eligible, nothing completed/Credit Only touched, 3 hand-edited notes left alone. Backup `zz_sa60000_prod_notepad_backup_20261203` kept until Jessica signs off. The other script `...-RMA-Notes.sql` was not run; retire it.
