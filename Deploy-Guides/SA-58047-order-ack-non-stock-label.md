@@ -43,3 +43,11 @@ Prod (Mark, 12/3, in this order):
 
 ## Rollback
 - Restore the previous `ACKNOWLEDGEMENTS_user.rpt`/`.xsd` from `ProdCrystalBackup` and remove the `inv_loc` join + column from the datastream.
+
+## Follow-up fix - SA 60861 (12/7): stockable looked up at the wrong location
+- **Defect:** the `inv_loc` join used `p21_view_ord_ack_line.location_id` (sales/header location). Orders placed out of one location and shipped from another were labeled Non-Stock when the item was not stockable at the sales location (order 6305135: sales 200, ships 160).
+- **Change (datastream `d_script_order_acknowledgement_line_4305`, no form/xsd change):** `AND inv_loc.location_id = oe_line.ship_loc_id`. `oe_line` is already joined.
+- **Status:** applied in Dev and Prod per Mark 12/7 ("look good"; not seen by Claude). Play + BRR datastream not confirmed.
+- **Verify:** reprint order 6305135 in Prod (or Dev 6135040 / Play 6238598 before and after): no Non-Stock label on lines stockable at the ship-from location. Test scripts: `Sql-Scripts\Crystal\OrderAck-Line-Datastream-Test-v3-inv_loc-ship-loc.sql`, `SA60861-OrderAck-NonStock-Old-vs-New-Join-30d.sql`.
+- **Expected side effect:** 63 of ~131,000 lines in the last 30 days GAIN the label (not stockable at the ship-from location).
+- **Rollback:** put the join back to `p21_view_ord_ack_line.location_id`.
