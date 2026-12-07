@@ -28,8 +28,8 @@
    - AbeLinc territories 'SR-14'..'SR-17' (hyphen): Jossy asks Matt whether to rename; both spellings handled.
    - PRODUCT (Jossy 12/7): one column per commission class, holding the salesrep id from
           asi_table_customer_comclass_salesrep (row_status_flag 704) or NULL. Still ONE row per customer. No email.
-          Classes: BAG1, BAG2, BAG3, BOARD, LAMINATE, PADDING, SUPPLIES (taken from the KB customer listing proc - Jossy to
-          confirm the list). Sentinel reps 1090 (unassigned) and 38888 (conflict) and blank are returned as NULL.
+          Columns are named after the class description (Jossy's layout): board, flooring_bag_1, flooring_bag_2_ceramic_tile,
+          flooring_bag_3_commercial, padding, supplies_bag_1, surfacing_laminate = the 7 classes with active rows (Dev, 12/7). Sentinel reps 1090 (unassigned) and 38888 (conflict) and blank are returned as NULL.
           A new class needs a new column here - see CHECK 2 at the bottom for classes in the table that have no column.
 */
 CREATE OR ALTER VIEW dbo.asi_view_zilliant_customer
@@ -58,13 +58,13 @@ WITH live_users AS (
     -- one row per customer; one column per commission class. No duplicate active customer+class rows (DW check 10/28),
     -- so MAX() just picks the single rep id. 1090 = unassigned, 38888 = conflict, blank -> NULL.
     SELECT cc.customer_id,
-           MAX(CASE WHEN cc.commission_class_id = 'BAG1'     THEN r.rep_id END) AS bag1_salesrep_id,
-           MAX(CASE WHEN cc.commission_class_id = 'BAG2'     THEN r.rep_id END) AS bag2_salesrep_id,
-           MAX(CASE WHEN cc.commission_class_id = 'BAG3'     THEN r.rep_id END) AS bag3_salesrep_id,
-           MAX(CASE WHEN cc.commission_class_id = 'BOARD'    THEN r.rep_id END) AS board_salesrep_id,
-           MAX(CASE WHEN cc.commission_class_id = 'LAMINATE' THEN r.rep_id END) AS laminate_salesrep_id,
-           MAX(CASE WHEN cc.commission_class_id = 'PADDING'  THEN r.rep_id END) AS padding_salesrep_id,
-           MAX(CASE WHEN cc.commission_class_id = 'SUPPLIES' THEN r.rep_id END) AS supplies_salesrep_id
+           MAX(CASE WHEN cc.commission_class_id = 'BAG1'     THEN r.rep_id END) AS flooring_bag_1,
+           MAX(CASE WHEN cc.commission_class_id = 'BAG2'     THEN r.rep_id END) AS flooring_bag_2_ceramic_tile,
+           MAX(CASE WHEN cc.commission_class_id = 'BAG3'     THEN r.rep_id END) AS flooring_bag_3_commercial,
+           MAX(CASE WHEN cc.commission_class_id = 'BOARD'    THEN r.rep_id END) AS board,
+           MAX(CASE WHEN cc.commission_class_id = 'LAMINATE' THEN r.rep_id END) AS surfacing_laminate,
+           MAX(CASE WHEN cc.commission_class_id = 'PADDING'  THEN r.rep_id END) AS padding,
+           MAX(CASE WHEN cc.commission_class_id = 'SUPPLIES' THEN r.rep_id END) AS supplies_bag_1
     FROM dbo.asi_table_customer_comclass_salesrep cc
     CROSS APPLY (SELECT NULLIF(LTRIM(RTRIM(cc.salesrep_id)), '') AS rep_id) x
     CROSS APPLY (SELECT CASE WHEN x.rep_id IN ('1090', '38888') THEN NULL ELSE x.rep_id END AS rep_id) r
@@ -99,8 +99,8 @@ SELECT ad.corp_address_id                             AS corporate_id,
             WHEN t.territory_id = 'SR09'              THEN 'House'
             ELSE 'Sales' END                          AS account_type,
        CASE WHEN c.delete_flag = 'N' THEN 704 ELSE 700 END AS customer_status,  -- 704 Active / 700 Inactive
-       prod.bag1_salesrep_id, prod.bag2_salesrep_id, prod.bag3_salesrep_id, prod.board_salesrep_id,
-       prod.laminate_salesrep_id, prod.padding_salesrep_id, prod.supplies_salesrep_id
+       prod.board, prod.flooring_bag_1, prod.flooring_bag_2_ceramic_tile, prod.flooring_bag_3_commercial,
+       prod.padding, prod.supplies_bag_1, prod.surfacing_laminate
 FROM dbo.customer c
 JOIN dbo.territory_x_customer txc ON txc.customer_id = c.customer_id AND txc.row_status_flag = 704
 JOIN dbo.territory t              ON t.territory_uid = txc.territory_uid AND t.row_status_flag = 704
@@ -132,7 +132,7 @@ SELECT commission_class_id, COUNT(*) n FROM dbo.asi_table_customer_comclass_sale
 WHERE row_status_flag = 704
   AND commission_class_id NOT IN ('BAG1','BAG2','BAG3','BOARD','LAMINATE','PADDING','SUPPLIES')
 GROUP BY commission_class_id ORDER BY n DESC;
--- 3) Sample (Jay Henges: BAG1 1033, BAG3/PADDING/SUPPLIES 1065, others NULL):
-SELECT customer_id, bag1_salesrep_id, bag2_salesrep_id, bag3_salesrep_id, board_salesrep_id, laminate_salesrep_id, padding_salesrep_id, supplies_salesrep_id
+-- 3) Sample (Jay Henges: flooring_bag_1 1033; flooring_bag_3_commercial / padding / supplies_bag_1 1065; others NULL):
+SELECT customer_id, board, flooring_bag_1, flooring_bag_2_ceramic_tile, flooring_bag_3_commercial, padding, supplies_bag_1, surfacing_laminate
 FROM dbo.asi_view_zilliant_customer WHERE customer_id = 1020310;
 =========================================================================================================== */
