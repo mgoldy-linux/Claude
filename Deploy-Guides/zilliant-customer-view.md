@@ -23,10 +23,11 @@
 
 - Employee accounts (`customer_ud.employee = 'Y'`) stay in the view with `account_type = 'Other'` (spec item 4). An exclusion was tried 11/10 and reverted. All Tile, Inc. (1000260) carries the flag - looks wrong, confirm with Jossy.
 
-## Draft: product review copy (12/4, NOT deployed anywhere)
-- Jossy 12/2 asked to add PRODUCT (like the Customer Maintenance sales rep detail). Review script: `Sql-Scripts\Create\Create-asi_view_zilliant_customer_product_review.sql` -> `dbo.asi_view_zilliant_customer_product_review` (reads the live view; adds product_class_id/desc, product_rep_id/name/email, product_rep_status). Grain = customer x assigned commission class; customers with no mapping keep one NULL-product row.
-- Run on **P21Dev only** (needs the 12/2 live view there), then the CHECKS in the script (EXCEPT both ways = 0 rows, no duplicates). Rollback: `DROP VIEW dbo.asi_view_zilliant_customer_product_review;`. The live view is untouched.
-- Open with Jossy: grain (per class vs 2nd view), product = commission class?, return the rep (sentinel 1090, reps without email), unassigned classes, Sales Manager column (kb_table_sales_manager_values_all - kb_ dependency, left out), final name. After his answer: build the final view, redeploy Dev + BRR, update this guide.
+## Product columns (12/7, Dev only - NOT on BRR/Prod)
+- Jossy 12/7: ONE row per customer, one column per product (commission class) holding the salesrep id or NULL, no email. Script: `Sql-Scripts\Create\Create-asi_view_zilliant_customer.sql` now ends the SELECT with `board, flooring_bag_1, flooring_bag_2_ceramic_tile, flooring_bag_3_commercial, padding, supplies_bag_1, surfacing_laminate` (CTE `prod`, `asi_table_customer_comclass_salesrep` 704; rep 1090 / 38888 / blank -> NULL). The version without product columns is saved as `Create-asi_view_zilliant_customer_v1.sql`.
+- Narrow review view for Jossy: `Create-asi_view_zilliant_customer_product_review.sql` -> `asi_view_zilliant_customer_product_review` = corporate_id, customer_id, customer_name, customer_status + the 7 product columns, reads the live view. Run on **P21Dev only**. Rollback: `DROP VIEW dbo.asi_view_zilliant_customer_product_review;` (the main view: re-run the v1 script).
+- The 7 classes are all that have active rows on Dev (Dev query 12/7). Bag 2 (Ceramic Tile) has no real rep (8,779 blank + 1 sentinel 1090), so its column is NULL on every row; the other classes are almost all real reps (blank 1-97 rows each). Check on a deploy: no active class without a column.
+- Open with Jossy (email draft 12/7): keep Bag 2?, Board and Surfacing always the same rep?, final view name (add to the existing view or separate view), unassigned = NULL ok. Mark also simplified the Dev view in SSMS - the saved scripts may differ from Dev until he sends it. Sales Manager column still left out (kb_table_sales_manager_values_all).
 
 ## Backward-compatibility notes
 - New object only; nothing depends on it yet. SoftServe currently reads `p21_view_customer`.
