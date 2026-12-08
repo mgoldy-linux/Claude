@@ -1,6 +1,6 @@
 # Deployment Guide — SA 59579 Open Orders Portal Transfer ID
 
-> Produced during development. Status 12/8/2026: **LIVE in Prod** (views, drill rows 152-154, 3 .srd under original names; Mark verified the column + data on all 3 portals). Open: MINE click needs the 03d row on Prod (long column name) - not confirmed; stray `_v1` copies in the Prod Portals folder to delete.
+> Produced during development. Status 12/8/2026: **LIVE in Prod** (views, drill rows 152-154, 3 .srd under original names; Mark verified the column + data on all 3 portals). MINE click row 155 added on Prod 12/8 (script PROD-02; click not yet confirmed); stray `_v1` copies in the Prod Portals folder to delete.
 
 ## Artifact(s)
 - `asi_view_oe_line_transfer` — NEW view, one row per TRANSFER on an order line (`order_no`, `line_no`, `transfer_no`; every live T/X link, DISTINCT) - changed 12/3 from one row per line / MAX. Used by the two Back Order portals. Script: `Sql-Scripts\Portals\SA59579-Play-01-Create-asi_view_oe_line_transfer.sql` (Play wording; change `USE` for Prod).
@@ -50,3 +50,4 @@
 - Hash check OK; script 06 run on P21 (USE P21): helper view + Team view; Prod check B = 11 lines with several transfers, +16 rows; dup keys 0. Drill rows: ident 151->154, rows 136->139 (uid 152 Team, 153 MINE, 154 ALL). .srd: the three `_v1` files copied and renamed to the original names (Prod folder already held identical stray `_v1` copies, source unknown).
 - Prod test examples: 6212848 (lines 9/34/45 x3), 6293572, 6296306, 6303640. The 12/3 Play examples had closed.
 - MINE .srd column = `asi_view_oe_line_transfer_transfer_no`: add the 03d row for the ORIGINAL window name only (USE P21), or rename the column.
+- 12/8 PM: `SA59579-PROD-02-Transfer-Drill-MINE-Long-Column-Name.sql` run on Prod - row 155 (`udp_csr_open_bo_req_due_dates_mine` / `asi_view_oe_line_transfer_transfer_no`), ident 154->155, rows 139->140.
