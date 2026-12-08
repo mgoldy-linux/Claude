@@ -1,6 +1,6 @@
 # Deployment Guide — SA 59579 Open Orders Portal Transfer ID
 
-> Produced during development. Status 12/4/2026: **built and verified in Play by Mark (Team, ALL, MINE, incl. one row per transfer); Prod install planned 12/4 afternoon - not confirmed done.** Update as the artifacts change.
+> Produced during development. Status 12/8/2026: **LIVE in Prod** (views, drill rows 152-154, 3 .srd under original names; Mark verified the column + data on all 3 portals). Open: MINE click needs the 03d row on Prod (long column name) - not confirmed; stray `_v1` copies in the Prod Portals folder to delete.
 
 ## Artifact(s)
 - `asi_view_oe_line_transfer` — NEW view, one row per TRANSFER on an order line (`order_no`, `line_no`, `transfer_no`; every live T/X link, DISTINCT) - changed 12/3 from one row per line / MAX. Used by the two Back Order portals. Script: `Sql-Scripts\Portals\SA59579-Play-01-Create-asi_view_oe_line_transfer.sql` (Play wording; change `USE` for Prod).
@@ -45,3 +45,8 @@
 - Team in Play hides the 12/3 example orders (takers LBAKER/LROSS/SBANTNER have users.delete_flag='Y' in Play, stale vs Prod; Prod users are active). Use order 6212848 (ELOPEZ, lines 9/34/45 = 3 transfers each) and 5611032 line 10; all of the examples show on ALL.
 - ISLAND2 is role 2 Branch Manager in Play (not Purchasing); it showed on ALL, not Team, and needs a MINE portal assignment. Script 07 moves order 6212848 to ISLAND2 for the MINE test (Play only, not for Prod).
 - Prod: MINE .srd query must keep `<user_id>` (a local PERF copy had the taker hard-coded); the MINE drill-row column name must match the DataWindow column.
+
+## Prod install 12/7-12/8
+- Hash check OK; script 06 run on P21 (USE P21): helper view + Team view; Prod check B = 11 lines with several transfers, +16 rows; dup keys 0. Drill rows: ident 151->154, rows 136->139 (uid 152 Team, 153 MINE, 154 ALL). .srd: the three `_v1` files copied and renamed to the original names (Prod folder already held identical stray `_v1` copies, source unknown).
+- Prod test examples: 6212848 (lines 9/34/45 x3), 6293572, 6296306, 6303640. The 12/3 Play examples had closed.
+- MINE .srd column = `asi_view_oe_line_transfer_transfer_no`: add the 03d row for the ORIGINAL window name only (USE P21), or rename the column.
