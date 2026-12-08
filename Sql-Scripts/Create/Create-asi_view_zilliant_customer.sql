@@ -26,12 +26,6 @@
    - Wood Dale: OPS-WOODDALE has 4 users; Jossy removes Jones, Hansen, Rovello from ops_region -> Randy Wayman
      (Node Operations Manager) only. DATA cleanup, no query change. Until then Wood Dale = MORE THAN ONE.
    - AbeLinc territories 'SR-14'..'SR-17' (hyphen): Jossy asks Matt whether to rename; both spellings handled.
-   - PRODUCT (Jossy 12/7): one column per commission class, holding the salesrep NAME (first + last, dbo.contacts; Jossy 12/8) from
-          asi_table_customer_comclass_salesrep (row_status_flag 704) or NULL. Still ONE row per customer. No email.
-          Columns are named after the class description (Jossy's layout): board, flooring_bag_1, flooring_bag_2_ceramic_tile,
-          flooring_bag_3_commercial, padding, supplies_bag_1, surfacing_laminate = the 7 classes with active rows (Dev, 12/7). Sentinel reps 1090 (unassigned) and 38888 (conflict) and blank are returned as NULL.
-          If a mapped rep has no usable name on contacts, the rep id is returned instead (never silently NULL).
-          A new class needs a new column here - see CHECK 2 at the bottom for classes in the table that have no column.
 */
 CREATE OR ALTER VIEW dbo.asi_view_zilliant_customer
 AS
@@ -55,25 +49,6 @@ WITH live_users AS (
     FROM live_users
     WHERE rsm_terr IS NOT NULL
     GROUP BY rsm_terr
-), prod AS (
-    -- one row per customer; one column per commission class, holding the rep NAME. No duplicate active customer+class rows (DW check 10/28),
-    -- so MAX() just picks the single rep id. 1090 = unassigned, 38888 = conflict, blank -> NULL.
-    SELECT cc.customer_id,
-           MAX(CASE WHEN cc.commission_class_id = 'BAG1'     THEN r.rep_id END) AS flooring_bag_1,
-           MAX(CASE WHEN cc.commission_class_id = 'BAG2'     THEN r.rep_id END) AS flooring_bag_2_ceramic_tile,
-           MAX(CASE WHEN cc.commission_class_id = 'BAG3'     THEN r.rep_id END) AS flooring_bag_3_commercial,
-           MAX(CASE WHEN cc.commission_class_id = 'BOARD'    THEN r.rep_id END) AS board,
-           MAX(CASE WHEN cc.commission_class_id = 'LAMINATE' THEN r.rep_id END) AS surfacing_laminate,
-           MAX(CASE WHEN cc.commission_class_id = 'PADDING'  THEN r.rep_id END) AS padding,
-           MAX(CASE WHEN cc.commission_class_id = 'SUPPLIES' THEN r.rep_id END) AS supplies_bag_1
-    FROM dbo.asi_table_customer_comclass_salesrep cc
-    CROSS APPLY (SELECT NULLIF(LTRIM(RTRIM(cc.salesrep_id)), '') AS rep_id) x
-    CROSS APPLY (SELECT CASE WHEN x.rep_id IN ('1090', '38888') THEN NULL ELSE x.rep_id END AS rep_id) rid
-    LEFT JOIN dbo.contacts sr ON sr.id = rid.rep_id
-    -- rep NAME (first + last); fall back to the rep id when contacts has no name, so a mapped rep is never lost
-    CROSS APPLY (SELECT COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(sr.first_name, '') + ' ' + ISNULL(sr.last_name, ''))), ''), rid.rep_id) AS rep_id) r
-    WHERE cc.row_status_flag = 704
-    GROUP BY cc.customer_id
 ), rom AS (
     SELECT ops_region,
            COUNT(*)           AS user_cnt,
@@ -102,9 +77,7 @@ SELECT ad.corp_address_id                             AS corporate_id,
                  OR cu.employee = 'Y'                 THEN 'Other'
             WHEN t.territory_id = 'SR09'              THEN 'House'
             ELSE 'Sales' END                          AS account_type,
-       CASE WHEN c.delete_flag = 'N' THEN 704 ELSE 700 END AS customer_status,  -- 704 Active / 700 Inactive
-       prod.board, prod.flooring_bag_1, prod.flooring_bag_2_ceramic_tile, prod.flooring_bag_3_commercial,
-       prod.padding, prod.supplies_bag_1, prod.surfacing_laminate
+       CASE WHEN c.delete_flag = 'N' THEN 704 ELSE 700 END AS customer_status   -- 704 Active / 700 Inactive
 FROM dbo.customer c
 JOIN dbo.territory_x_customer txc ON txc.customer_id = c.customer_id AND txc.row_status_flag = 704
 JOIN dbo.territory t              ON t.territory_uid = txc.territory_uid AND t.row_status_flag = 704
@@ -117,7 +90,6 @@ LEFT JOIN dbo.branch b            ON b.branch_id = st.default_branch AND b.delet
 LEFT JOIN dbo.branch_ud bu        ON bu.branch_id = b.branch_id
 LEFT JOIN rsm                     ON rsm.rsm_terr = t.territory_id
 LEFT JOIN rom                     ON rom.ops_region = bu.ops_region
-LEFT JOIN prod                    ON prod.customer_id = c.customer_id
 WHERE c.delete_flag = 'N';
 GO
 -- Same grants as the other asi_ views (asi_view_inv_mast / asi_view_invoice_line on Prod restore)
@@ -126,24 +98,3 @@ GRANT SELECT ON dbo.asi_view_zilliant_customer TO PxxiUser;
 GO
 -- Smoke test after deploy: RSM per territory (Dev/BRR: expect names for SR01-08, SR10, SR13; NULL for SR09/11/12)
 -- SELECT sales_region_id, rsm_name, COUNT(*) n FROM dbo.asi_view_zilliant_customer GROUP BY sales_region_id, rsm_name ORDER BY 1;
-
-/* ===== CHECKS (Dev, read-only) ==========================================================================
--- 1) Still one row per customer (expect 0 rows), and the row count is unchanged (Dev 50,146):
-SELECT customer_id, COUNT(*) n FROM dbo.asi_view_zilliant_customer GROUP BY customer_id HAVING COUNT(*) > 1;
-SELECT COUNT(*) FROM dbo.asi_view_zilliant_customer;
--- 2) Active classes in the table that have NO column in the view (expect 0 rows; any row = add a column):
-SELECT commission_class_id, COUNT(*) n FROM dbo.asi_table_customer_comclass_salesrep
-WHERE row_status_flag = 704
-  AND commission_class_id NOT IN ('BAG1','BAG2','BAG3','BOARD','LAMINATE','PADDING','SUPPLIES')
-GROUP BY commission_class_id ORDER BY n DESC;
--- 3) Sample (Jay Henges: flooring_bag_1 = Jeff Haupt (was 1033); bag_3 / padding / supplies_bag_1 = Andrew Thuston (was 1065); others NULL):
-SELECT customer_id, board, flooring_bag_1, flooring_bag_2_ceramic_tile, flooring_bag_3_commercial, padding, supplies_bag_1, surfacing_laminate
-FROM dbo.asi_view_zilliant_customer WHERE customer_id = 1020310;
-=========================================================================================================== */
-/* 4) Reps shown as an id because contacts has no name (should be few; each one is a data gap to fix in contacts):
-SELECT DISTINCT v.board AS value FROM dbo.asi_view_zilliant_customer v WHERE v.board NOT LIKE '%[A-Za-z]%'
-UNION SELECT flooring_bag_1 FROM dbo.asi_view_zilliant_customer WHERE flooring_bag_1 NOT LIKE '%[A-Za-z]%'
-UNION SELECT flooring_bag_3_commercial FROM dbo.asi_view_zilliant_customer WHERE flooring_bag_3_commercial NOT LIKE '%[A-Za-z]%'
-UNION SELECT padding FROM dbo.asi_view_zilliant_customer WHERE padding NOT LIKE '%[A-Za-z]%'
-UNION SELECT supplies_bag_1 FROM dbo.asi_view_zilliant_customer WHERE supplies_bag_1 NOT LIKE '%[A-Za-z]%'
-UNION SELECT surfacing_laminate FROM dbo.asi_view_zilliant_customer WHERE surfacing_laminate NOT LIKE '%[A-Za-z]%'; */
