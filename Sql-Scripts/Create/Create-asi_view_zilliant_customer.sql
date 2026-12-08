@@ -26,10 +26,11 @@
    - Wood Dale: OPS-WOODDALE has 4 users; Jossy removes Jones, Hansen, Rovello from ops_region -> Randy Wayman
      (Node Operations Manager) only. DATA cleanup, no query change. Until then Wood Dale = MORE THAN ONE.
    - AbeLinc territories 'SR-14'..'SR-17' (hyphen): Jossy asks Matt whether to rename; both spellings handled.
-   - PRODUCT (Jossy 12/7): one column per commission class, holding the salesrep id from
+   - PRODUCT (Jossy 12/7): one column per commission class, holding the salesrep NAME (first + last, dbo.contacts; Jossy 12/8) from
           asi_table_customer_comclass_salesrep (row_status_flag 704) or NULL. Still ONE row per customer. No email.
           Columns are named after the class description (Jossy's layout): board, flooring_bag_1, flooring_bag_2_ceramic_tile,
           flooring_bag_3_commercial, padding, supplies_bag_1, surfacing_laminate = the 7 classes with active rows (Dev, 12/7). Sentinel reps 1090 (unassigned) and 38888 (conflict) and blank are returned as NULL.
+          If a mapped rep has no usable name on contacts, the rep id is returned instead (never silently NULL).
           A new class needs a new column here - see CHECK 2 at the bottom for classes in the table that have no column.
 */
 CREATE OR ALTER VIEW dbo.asi_view_zilliant_customer
@@ -55,7 +56,7 @@ WITH live_users AS (
     WHERE rsm_terr IS NOT NULL
     GROUP BY rsm_terr
 ), prod AS (
-    -- one row per customer; one column per commission class. No duplicate active customer+class rows (DW check 10/28),
+    -- one row per customer; one column per commission class, holding the rep NAME. No duplicate active customer+class rows (DW check 10/28),
     -- so MAX() just picks the single rep id. 1090 = unassigned, 38888 = conflict, blank -> NULL.
     SELECT cc.customer_id,
            MAX(CASE WHEN cc.commission_class_id = 'BAG1'     THEN r.rep_id END) AS flooring_bag_1,
@@ -67,7 +68,10 @@ WITH live_users AS (
            MAX(CASE WHEN cc.commission_class_id = 'SUPPLIES' THEN r.rep_id END) AS supplies_bag_1
     FROM dbo.asi_table_customer_comclass_salesrep cc
     CROSS APPLY (SELECT NULLIF(LTRIM(RTRIM(cc.salesrep_id)), '') AS rep_id) x
-    CROSS APPLY (SELECT CASE WHEN x.rep_id IN ('1090', '38888') THEN NULL ELSE x.rep_id END AS rep_id) r
+    CROSS APPLY (SELECT CASE WHEN x.rep_id IN ('1090', '38888') THEN NULL ELSE x.rep_id END AS rep_id) rid
+    LEFT JOIN dbo.contacts sr ON sr.id = rid.rep_id
+    -- rep NAME (first + last); fall back to the rep id when contacts has no name, so a mapped rep is never lost
+    CROSS APPLY (SELECT COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(sr.first_name, '') + ' ' + ISNULL(sr.last_name, ''))), ''), rid.rep_id) AS rep_id) r
     WHERE cc.row_status_flag = 704
     GROUP BY cc.customer_id
 ), rom AS (
@@ -132,7 +136,14 @@ SELECT commission_class_id, COUNT(*) n FROM dbo.asi_table_customer_comclass_sale
 WHERE row_status_flag = 704
   AND commission_class_id NOT IN ('BAG1','BAG2','BAG3','BOARD','LAMINATE','PADDING','SUPPLIES')
 GROUP BY commission_class_id ORDER BY n DESC;
--- 3) Sample (Jay Henges: flooring_bag_1 1033; flooring_bag_3_commercial / padding / supplies_bag_1 1065; others NULL):
+-- 3) Sample (Jay Henges: flooring_bag_1 = Jeff Haupt (was 1033); bag_3 / padding / supplies_bag_1 = Andrew Thuston (was 1065); others NULL):
 SELECT customer_id, board, flooring_bag_1, flooring_bag_2_ceramic_tile, flooring_bag_3_commercial, padding, supplies_bag_1, surfacing_laminate
 FROM dbo.asi_view_zilliant_customer WHERE customer_id = 1020310;
 =========================================================================================================== */
+/* 4) Reps shown as an id because contacts has no name (should be few; each one is a data gap to fix in contacts):
+SELECT DISTINCT v.board AS value FROM dbo.asi_view_zilliant_customer v WHERE v.board NOT LIKE '%[A-Za-z]%'
+UNION SELECT flooring_bag_1 FROM dbo.asi_view_zilliant_customer WHERE flooring_bag_1 NOT LIKE '%[A-Za-z]%'
+UNION SELECT flooring_bag_3_commercial FROM dbo.asi_view_zilliant_customer WHERE flooring_bag_3_commercial NOT LIKE '%[A-Za-z]%'
+UNION SELECT padding FROM dbo.asi_view_zilliant_customer WHERE padding NOT LIKE '%[A-Za-z]%'
+UNION SELECT supplies_bag_1 FROM dbo.asi_view_zilliant_customer WHERE supplies_bag_1 NOT LIKE '%[A-Za-z]%'
+UNION SELECT surfacing_laminate FROM dbo.asi_view_zilliant_customer WHERE surfacing_laminate NOT LIKE '%[A-Za-z]%'; */
