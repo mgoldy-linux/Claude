@@ -26,6 +26,12 @@
    - Wood Dale: OPS-WOODDALE has 4 users; Jossy removes Jones, Hansen, Rovello from ops_region -> Randy Wayman
      (Node Operations Manager) only. DATA cleanup, no query change. Until then Wood Dale = MORE THAN ONE.
    - AbeLinc territories 'SR-14'..'SR-17' (hyphen): Jossy asks Matt whether to rename; both spellings handled.
+   - PRODUCT (Jossy 12/7-12/8, approved layout): 7 columns APPENDED after customer_status, one per commission class, each the
+          salesrep NAME (first + last, dbo.contacts) from asi_table_customer_comclass_salesrep (704) or NULL. Still ONE row per
+          customer; no existing column moved or renamed. Rep 1090 (unassigned), 38888 (conflict) and blank = NULL. If a mapped rep
+          has no name on contacts the rep id is shown instead (never silently NULL). Fixed class list = the 7 classes with active
+          rows on Dev 12/7 (BOARD, BAG1, BAG2, BAG3, PADDING, SUPPLIES, LAMINATE); a new class needs a new column.
+   - Rollback: re-run Create-asi_view_zilliant_customer_v1.sql (= this view before the product columns).
 */
 CREATE OR ALTER VIEW dbo.asi_view_zilliant_customer
 AS
@@ -58,6 +64,25 @@ WITH live_users AS (
     FROM live_users
     WHERE ops_region IS NOT NULL
     GROUP BY ops_region
+), prod AS (
+    -- one row per customer, one column per commission class, holding the rep NAME.
+    -- No duplicate active customer+class rows (DW check 10/28), so MAX() just picks the single value.
+    SELECT cc.customer_id,
+           MAX(CASE WHEN cc.commission_class_id = 'BOARD'    THEN r.rep_name END) AS board,
+           MAX(CASE WHEN cc.commission_class_id = 'BAG1'     THEN r.rep_name END) AS flooring_bag_1,
+           MAX(CASE WHEN cc.commission_class_id = 'BAG2'     THEN r.rep_name END) AS flooring_bag_2_ceramic_tile,
+           MAX(CASE WHEN cc.commission_class_id = 'BAG3'     THEN r.rep_name END) AS flooring_bag_3_commercial,
+           MAX(CASE WHEN cc.commission_class_id = 'PADDING'  THEN r.rep_name END) AS padding,
+           MAX(CASE WHEN cc.commission_class_id = 'SUPPLIES' THEN r.rep_name END) AS supplies_bag_1,
+           MAX(CASE WHEN cc.commission_class_id = 'LAMINATE' THEN r.rep_name END) AS surfacing_laminate
+    FROM dbo.asi_table_customer_comclass_salesrep cc
+    CROSS APPLY (SELECT NULLIF(LTRIM(RTRIM(cc.salesrep_id)), '') AS rep_id) x
+    CROSS APPLY (SELECT CASE WHEN x.rep_id IN ('1090', '38888') THEN NULL ELSE x.rep_id END AS rep_id) rid
+    LEFT JOIN dbo.contacts sr ON sr.id = rid.rep_id
+    -- name = first + last; fall back to the rep id when contacts has no name, so a mapped rep is never lost
+    CROSS APPLY (SELECT COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(sr.first_name, '') + ' ' + ISNULL(sr.last_name, ''))), ''), rid.rep_id) AS rep_name) r
+    WHERE cc.row_status_flag = 704
+    GROUP BY cc.customer_id
 )
 SELECT ad.corp_address_id                             AS corporate_id,
        c.customer_id,
@@ -77,7 +102,9 @@ SELECT ad.corp_address_id                             AS corporate_id,
                  OR cu.employee = 'Y'                 THEN 'Other'
             WHEN t.territory_id = 'SR09'              THEN 'House'
             ELSE 'Sales' END                          AS account_type,
-       CASE WHEN c.delete_flag = 'N' THEN 704 ELSE 700 END AS customer_status   -- 704 Active / 700 Inactive
+       CASE WHEN c.delete_flag = 'N' THEN 704 ELSE 700 END AS customer_status,  -- 704 Active / 700 Inactive
+       prod.board, prod.flooring_bag_1, prod.flooring_bag_2_ceramic_tile, prod.flooring_bag_3_commercial,
+       prod.padding, prod.supplies_bag_1, prod.surfacing_laminate
 FROM dbo.customer c
 JOIN dbo.territory_x_customer txc ON txc.customer_id = c.customer_id AND txc.row_status_flag = 704
 JOIN dbo.territory t              ON t.territory_uid = txc.territory_uid AND t.row_status_flag = 704
@@ -90,6 +117,7 @@ LEFT JOIN dbo.branch b            ON b.branch_id = st.default_branch AND b.delet
 LEFT JOIN dbo.branch_ud bu        ON bu.branch_id = b.branch_id
 LEFT JOIN rsm                     ON rsm.rsm_terr = t.territory_id
 LEFT JOIN rom                     ON rom.ops_region = bu.ops_region
+LEFT JOIN prod                    ON prod.customer_id = c.customer_id
 WHERE c.delete_flag = 'N';
 GO
 -- Same grants as the other asi_ views (asi_view_inv_mast / asi_view_invoice_line on Prod restore)
