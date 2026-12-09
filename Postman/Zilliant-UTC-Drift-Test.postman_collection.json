@@ -1,0 +1,419 @@
+{
+  "info": {
+    "name": "Zilliant UTC drift test - P21 price page dates (DEV)",
+    "_postman_id": "b21e0000-0000-4000-8000-0000000000d9",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Does P21's API shift a datetime that arrives with a trailing Z? Creates 3 future-dated test price pages (A: 12:00Z, B: 12:00 no Z, C: date only), reads them back with and without useUtcTime.\n\nDEV ONLY first. Draft - not run. Each Create sends a NEW page; do not re-send. Cleanup: pages are 2030-dated (not in force); set them inactive/delete in Sales Price Page Maintenance, or leave - description starts ZZTEST UTC DRIFT.\n\nExpected if the API converts UTC->Central: A expiration hour = 06 (12:00Z - 6h), B = 12. If A and B both = 12: no conversion on write, the drift is elsewhere.\n\nv2 (12/9): code values used (217 Discount Group, 220 Source, 202 Standard Cost, 704 Active, 229 Mark up) - read from a real MDPACC page in Dev; words were rejected."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0 - Get Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var xml2js = require('xml2js');",
+              "",
+              "// stripPrefix drops the XML namespace (act:Token, a:Token, ...) so the root name",
+              "// no longer has to be guessed; findKey then locates AccessToken at any depth.",
+              "var opts = {",
+              "    explicitArray: false,",
+              "    ignoreAttrs: true,",
+              "    tagNameProcessors: [xml2js.processors.stripPrefix]",
+              "};",
+              "",
+              "function findKey(node, key) {",
+              "    if (node === null || typeof node !== 'object') { return undefined; }",
+              "    if (Object.prototype.hasOwnProperty.call(node, key)) { return node[key]; }",
+              "    for (var k in node) {",
+              "        var hit = findKey(node[k], key);",
+              "        if (hit !== undefined) { return hit; }",
+              "    }",
+              "    return undefined;",
+              "}",
+              "",
+              "xml2js.parseString(pm.response.text(), opts, function(err, result) {",
+              "    if (err) {",
+              "        console.error('XML parse error: ' + err);",
+              "        console.log('Raw response: ' + pm.response.text());",
+              "        return;",
+              "    }",
+              "    var accessToken = findKey(result, 'AccessToken');",
+              "    var expiresIn   = findKey(result, 'ExpiresIn');",
+              "    if (!accessToken) {",
+              "        console.warn('AccessToken not found. Parsed response: ' + JSON.stringify(result));",
+              "        return;",
+              "    }",
+              "    pm.collectionVariables.set('token', accessToken);",
+              "    console.log('Token saved: ' + accessToken.substring(0, 30) + '...');",
+              "    var secs = parseInt(expiresIn, 10);",
+              "    if (!isNaN(secs)) {",
+              "        pm.collectionVariables.set('token_expires_at', (Date.now() + secs * 1000).toString());",
+              "    }",
+              "    pm.test('Token captured', function () {",
+              "        pm.expect(accessToken).to.be.a('string').and.not.empty;",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "username",
+            "value": "{{username}}"
+          },
+          {
+            "key": "password",
+            "value": "{{password}}"
+          },
+          {
+            "key": "appKey",
+            "value": "{{consumer_key}}"
+          }
+        ],
+        "url": "{{base_url}}/api/security/token/"
+      }
+    },
+    {
+      "name": "1 - Get P21 Info (routing guard)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var body = pm.response.text();",
+              "console.log('P21 Info: ' + body);",
+              "pm.test('Pointed at Business Rules (P21BusinessRules)', function () {",
+              "    pm.expect(body).to.match(/BusinessRules/i);",
+              "});",
+              "if (!/BusinessRules/i.test(body)) {",
+              "    console.warn('*** base_url is NOT resolving to the Business Rules DB - stop before creating orders. ***');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/uiserver0/ui/common/v1/info/"
+      }
+    },
+    {
+      "name": "2 - Get SalesPricePage defaults (compare Type values to my body)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/uiserver0/api/v2/defaults/SalesPricePage?usecodevalues=true"
+      },
+      "description": "Read-only. My bodies guess Type 0 (Form) for FORM.form and VALUES.values - confirm against this response before sending the creates."
+    },
+    {
+      "name": "3 - Create test page A",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get('run_tag')) {",
+              "  var d=new Date(); var p=function(n){return ('0'+n).slice(-2);};",
+              "  pm.collectionVariables.set('run_tag', '' + d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes()));",
+              "}",
+              "console.log('run_tag = ' + pm.collectionVariables.get('run_tag') + '  (do NOT re-send these creates - each send makes a new price page; clear run_tag only for a deliberate new run)');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var raw = pm.response.text(); console.log(raw);",
+              "var m = raw.match(/\"RequestId\"\\s*:\\s*\"?([0-9a-fA-F-]+)\"?/) || raw.match(/<RequestId>\\s*([^<\\s]+)\\s*<\\/RequestId>/i);",
+              "if (m) { pm.collectionVariables.set('req_id_a', m[1]); console.log('req_id_a = ' + m[1]); }",
+              "pm.test('HTTP 2xx', function(){ pm.expect(pm.response.code).to.be.within(200,299); });",
+              "pm.test('RequestId captured', function(){ pm.expect(m, 'no RequestId in response').to.not.equal(null); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Name\": \"SalesPricePage\",\n  \"UseCodeValues\": true,\n  \"IgnoreDisabled\": true,\n  \"Transactions\": [\n    {\n      \"DataElements\": [\n        {\n          \"Keys\": [],\n          \"Name\": \"FORM.form\",\n          \"Type\": 0,\n          \"Rows\": [\n            {\n              \"Edits\": [\n                {\n                  \"Name\": \"price_page_type_cd\",\n                  \"Value\": \"217\"\n                },\n                {\n                  \"Name\": \"discount_group_id\",\n                  \"Value\": \"{{test_discount_group_id}}\"\n                },\n                {\n                  \"Name\": \"description\",\n                  \"Value\": \"ZZTEST UTC DRIFT {{run_tag}} A\"\n                },\n                {\n                  \"Name\": \"pricing_method_cd\",\n                  \"Value\": \"220\"\n                },\n                {\n                  \"Name\": \"source_price_cd\",\n                  \"Value\": \"202\"\n                },\n                {\n                  \"Name\": \"effective_date\",\n                  \"Value\": \"2030-01-01T12:00:00Z\"\n                },\n                {\n                  \"Name\": \"expiration_date\",\n                  \"Value\": \"2030-12-31T12:00:00Z\"\n                },\n                {\n                  \"Name\": \"row_status_flag\",\n                  \"Value\": \"704\"\n                }\n              ]\n            }\n          ]\n        },\n        {\n          \"Keys\": [],\n          \"Name\": \"VALUES.values\",\n          \"Type\": 0,\n          \"Rows\": [\n            {\n              \"Edits\": [\n                {\n                  \"Name\": \"calculation_method_cd\",\n                  \"Value\": \"229\"\n                },\n                {\n                  \"Name\": \"calculation_value1\",\n                  \"Value\": 45.0\n                }\n              ]\n            }\n          ]\n        }\n      ],\n      \"Status\": 0\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{base_url}}/uiserver0/api/v2/transaction/async"
+      },
+      "description": "Creates ONE new price page (empty Keys = new record). Effective date is 2030 = future = not in force, so it cannot price anything."
+    },
+    {
+      "name": "4 - Create test page B",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var raw = pm.response.text(); console.log(raw);",
+              "var m = raw.match(/\"RequestId\"\\s*:\\s*\"?([0-9a-fA-F-]+)\"?/) || raw.match(/<RequestId>\\s*([^<\\s]+)\\s*<\\/RequestId>/i);",
+              "if (m) { pm.collectionVariables.set('req_id_b', m[1]); console.log('req_id_b = ' + m[1]); }",
+              "pm.test('HTTP 2xx', function(){ pm.expect(pm.response.code).to.be.within(200,299); });",
+              "pm.test('RequestId captured', function(){ pm.expect(m, 'no RequestId in response').to.not.equal(null); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Name\": \"SalesPricePage\",\n  \"UseCodeValues\": true,\n  \"IgnoreDisabled\": true,\n  \"Transactions\": [\n    {\n      \"DataElements\": [\n        {\n          \"Keys\": [],\n          \"Name\": \"FORM.form\",\n          \"Type\": 0,\n          \"Rows\": [\n            {\n              \"Edits\": [\n                {\n                  \"Name\": \"price_page_type_cd\",\n                  \"Value\": \"217\"\n                },\n                {\n                  \"Name\": \"discount_group_id\",\n                  \"Value\": \"{{test_discount_group_id}}\"\n                },\n                {\n                  \"Name\": \"description\",\n                  \"Value\": \"ZZTEST UTC DRIFT {{run_tag}} B\"\n                },\n                {\n                  \"Name\": \"pricing_method_cd\",\n                  \"Value\": \"220\"\n                },\n                {\n                  \"Name\": \"source_price_cd\",\n                  \"Value\": \"202\"\n                },\n                {\n                  \"Name\": \"effective_date\",\n                  \"Value\": \"2030-01-01T12:00:00\"\n                },\n                {\n                  \"Name\": \"expiration_date\",\n                  \"Value\": \"2030-12-31T12:00:00\"\n                },\n                {\n                  \"Name\": \"row_status_flag\",\n                  \"Value\": \"704\"\n                }\n              ]\n            }\n          ]\n        },\n        {\n          \"Keys\": [],\n          \"Name\": \"VALUES.values\",\n          \"Type\": 0,\n          \"Rows\": [\n            {\n              \"Edits\": [\n                {\n                  \"Name\": \"calculation_method_cd\",\n                  \"Value\": \"229\"\n                },\n                {\n                  \"Name\": \"calculation_value1\",\n                  \"Value\": 45.0\n                }\n              ]\n            }\n          ]\n        }\n      ],\n      \"Status\": 0\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{base_url}}/uiserver0/api/v2/transaction/async"
+      },
+      "description": "Creates ONE new price page (empty Keys = new record). Effective date is 2030 = future = not in force, so it cannot price anything."
+    },
+    {
+      "name": "5 - Create test page C",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var raw = pm.response.text(); console.log(raw);",
+              "var m = raw.match(/\"RequestId\"\\s*:\\s*\"?([0-9a-fA-F-]+)\"?/) || raw.match(/<RequestId>\\s*([^<\\s]+)\\s*<\\/RequestId>/i);",
+              "if (m) { pm.collectionVariables.set('req_id_c', m[1]); console.log('req_id_c = ' + m[1]); }",
+              "pm.test('HTTP 2xx', function(){ pm.expect(pm.response.code).to.be.within(200,299); });",
+              "pm.test('RequestId captured', function(){ pm.expect(m, 'no RequestId in response').to.not.equal(null); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Name\": \"SalesPricePage\",\n  \"UseCodeValues\": true,\n  \"IgnoreDisabled\": true,\n  \"Transactions\": [\n    {\n      \"DataElements\": [\n        {\n          \"Keys\": [],\n          \"Name\": \"FORM.form\",\n          \"Type\": 0,\n          \"Rows\": [\n            {\n              \"Edits\": [\n                {\n                  \"Name\": \"price_page_type_cd\",\n                  \"Value\": \"217\"\n                },\n                {\n                  \"Name\": \"discount_group_id\",\n                  \"Value\": \"{{test_discount_group_id}}\"\n                },\n                {\n                  \"Name\": \"description\",\n                  \"Value\": \"ZZTEST UTC DRIFT {{run_tag}} C\"\n                },\n                {\n                  \"Name\": \"pricing_method_cd\",\n                  \"Value\": \"220\"\n                },\n                {\n                  \"Name\": \"source_price_cd\",\n                  \"Value\": \"202\"\n                },\n                {\n                  \"Name\": \"effective_date\",\n                  \"Value\": \"2030-01-01\"\n                },\n                {\n                  \"Name\": \"expiration_date\",\n                  \"Value\": \"2030-12-31\"\n                },\n                {\n                  \"Name\": \"row_status_flag\",\n                  \"Value\": \"704\"\n                }\n              ]\n            }\n          ]\n        },\n        {\n          \"Keys\": [],\n          \"Name\": \"VALUES.values\",\n          \"Type\": 0,\n          \"Rows\": [\n            {\n              \"Edits\": [\n                {\n                  \"Name\": \"calculation_method_cd\",\n                  \"Value\": \"229\"\n                },\n                {\n                  \"Name\": \"calculation_value1\",\n                  \"Value\": 45.0\n                }\n              ]\n            }\n          ]\n        }\n      ],\n      \"Status\": 0\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{base_url}}/uiserver0/api/v2/transaction/async"
+      },
+      "description": "Creates ONE new price page (empty Keys = new record). Effective date is 2030 = future = not in force, so it cannot price anything."
+    },
+    {
+      "name": "6 - Poll A",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "console.log(pm.response.text());",
+              "pm.test('HTTP 2xx', function(){ pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/uiserver0/api/v2/transaction/async?id={{req_id_a}}"
+      },
+      "description": "Re-send until finished (Passed). Never send with an empty id (404)."
+    },
+    {
+      "name": "7 - Poll B",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "console.log(pm.response.text());",
+              "pm.test('HTTP 2xx', function(){ pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/uiserver0/api/v2/transaction/async?id={{req_id_b}}"
+      },
+      "description": "Re-send until finished (Passed). Never send with an empty id (404)."
+    },
+    {
+      "name": "8 - Poll C",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "console.log(pm.response.text());",
+              "pm.test('HTTP 2xx', function(){ pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/uiserver0/api/v2/transaction/async?id={{req_id_c}}"
+      },
+      "description": "Re-send until finished (Passed). Never send with an empty id (404)."
+    },
+    {
+      "name": "9 - Read back - default (server local)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var rows = (pm.response.json().value || []);",
+              "var exp = {A:'sent WITH Z  (12:00Z)', B:'sent NO Z    (12:00)', C:'date only'};",
+              "console.log('=== read-back default ===');",
+              "rows.forEach(function(r){ var l=(r.description||'').slice(-1); console.log(l+'  '+(exp[l]||'')+'  -> stored effective_date='+r.effective_date+'  expiration_date='+r.expiration_date+'  uid='+r.price_page_uid); });",
+              "var hr = function(s){ var m=/T(\\d\\d):/.exec(s||''); return m? parseInt(m[1],10): null; };",
+              "var a = rows.filter(function(r){return /A$/.test(r.description);})[0], b = rows.filter(function(r){return /B$/.test(r.description);})[0];",
+              "pm.test('3 test pages found', function(){ pm.expect(rows.length).to.eql(3); });",
+              "if (a && b) { console.log('VERDICT: A hour=' + hr(a.expiration_date) + ' (12 = untouched, 6 = converted -6h) | B hour=' + hr(b.expiration_date)); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/odataservice/odata/table/price_page?$filter=startswith(description,'ZZTEST UTC DRIFT {{run_tag}}')&$select=price_page_uid,description,effective_date,expiration_date"
+      }
+    },
+    {
+      "name": "10 - Read back - useUtcTime=true",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var rows = (pm.response.json().value || []);",
+              "var exp = {A:'sent WITH Z  (12:00Z)', B:'sent NO Z    (12:00)', C:'date only'};",
+              "console.log('=== read-back useUtcTime=true ===');",
+              "rows.forEach(function(r){ var l=(r.description||'').slice(-1); console.log(l+'  '+(exp[l]||'')+'  -> stored effective_date='+r.effective_date+'  expiration_date='+r.expiration_date+'  uid='+r.price_page_uid); });",
+              "var hr = function(s){ var m=/T(\\d\\d):/.exec(s||''); return m? parseInt(m[1],10): null; };",
+              "var a = rows.filter(function(r){return /A$/.test(r.description);})[0], b = rows.filter(function(r){return /B$/.test(r.description);})[0];",
+              "pm.test('3 test pages found', function(){ pm.expect(rows.length).to.eql(3); });",
+              "if (a && b) { console.log('VERDICT: A hour=' + hr(a.expiration_date) + ' (12 = untouched, 6 = converted -6h) | B hour=' + hr(b.expiration_date)); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/odataservice/odata/table/price_page?$filter=startswith(description,'ZZTEST UTC DRIFT {{run_tag}}')&$select=price_page_uid,description,effective_date,expiration_date&useUtcTime=true"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://p21devweb.allsurfaces.com:3448"
+    },
+    {
+      "key": "username",
+      "value": "mgoldyn"
+    },
+    {
+      "key": "consumer_key",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "token_expires_at",
+      "value": ""
+    },
+    {
+      "key": "test_discount_group_id",
+      "value": "MDPACC"
+    },
+    {
+      "key": "run_tag",
+      "value": ""
+    },
+    {
+      "key": "req_id_a",
+      "value": ""
+    },
+    {
+      "key": "req_id_b",
+      "value": ""
+    },
+    {
+      "key": "req_id_c",
+      "value": ""
+    }
+  ]
+}
