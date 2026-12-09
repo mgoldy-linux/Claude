@@ -60,6 +60,14 @@ A. EVERY LOWER ENV, EVERY REFRESH  (Dev, Play, Training, BRR, Upgrade)
       ALSO set PBRADLEY (OPS-MI ROM) + RWAYMAN (Wood Dale) to 'N' and JHANSEN to 'Y'. THEN re-run
       Sql-Scripts\Create\Create-asi_view_zilliant_customer.sql (the view exists only in Dev/BRR; a refresh
       removes it, Prod does not have it yet) and check with Deploy-Guides\zilliant-customer-view.md.
+      12/9 UPDATE: the view now also carries 7 product-NAME columns (appended after customer_status; Jossy
+      12/8). BRR refresh planned Mon 12/14 (Jossy approved). TWO WAYS the view survives: (a) it is in Prod
+      before the refresh -> the restore brings it (and Phase 7 skips it because Prod has the name); (b) Prod
+      still lacks it -> Before-P21BusinessRules-Refresh.ps1 Phase 7a should script it (BRR-only object created
+      after the last restore, def captured with grants) and the After script replays it - VERIFY in the 7a log
+      line "Module [dbo].[asi_view_zilliant_customer]" before restoring, else re-run the Create script by hand.
+      Either way: re-run Populate-users_ud-rsm_terr.sql + the delete_flag fixes above (users_ud comes back
+      from Prod), then Deploy-Guides\zilliant-customer-view.md checks (50,209 rows, sample 1020310).
       Leave out: Wood Dale JJONES/JHANSEN/EROVELLO (Jossy is clearing their ops_region), CLEACH
       (departed), LMORENO/MMAY (comma lists, never matched).
   12. Zilliant sync status (added 2026-12-02, Mark). Zilliant's staging DBs sit on P21Dev.allsurfaces.com:
