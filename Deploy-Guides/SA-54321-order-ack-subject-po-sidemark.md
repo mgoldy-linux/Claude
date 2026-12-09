@@ -1,5 +1,67 @@
 # Deployment Guide — Order Ack email subject: add customer PO (SA 54321)
 
+## 2026-12-09 — reassigned to Chad for user testing in P21Dev (nothing deployed)
+
+**Decision (Mark, 12/09): the multi-order defect will NOT be fixed.** Nobody emails
+several orders in one run today, so the 11/24 finding below stands as accepted
+behaviour. It is written into the test instructions instead, so Chad does not log it
+a second time. The reassignment itself came out of the 12/03 weekly review
+("54321 and 59032 reassign to Chad; separate ticket for job-name/layout changes").
+
+**Dev registration re-verified read-only, 12/09** — the 11/20 duplicate stayed
+deleted and nothing new crept in:
+
+| uid | rule | run_type | elements |
+|---|---|---|---|
+| 163 | `asi_email_context_flag` | 3424 Synchronous | `form_type`, `document_nos` |
+| 165 | `asi_oe_email_close_diag` | 3424 Synchronous | `cb_ok`, `memo` |
+| 166 | `asi_oe_order_ack_email_subject` | 3424 Synchronous | `cb_ok`, `subject` |
+
+One active row (704) each. **uid 166 still has no `company_id` element**, so it logs
+`(no company filter)` and runs the unscoped `oe_hdr` lookup. Correct in
+single-company Dev; fix it before any Play or Prod registration, and remember Rule
+Manager destroys data elements on edit — re-add all three and re-verify.
+
+**Chad had already tested, 12/01.** `business_rule_log` shows `cskelton` sending
+order 6135091 twice (10:49 and 11:10). Each run logged exactly one context check,
+one `memo` append from an empty memo, and one subject write — no doubling, so the
+duplicate-registration fix holds under a real user.
+
+**Why his test looked broken, and the one thing he had to be told:** the order's job
+name was `Testing O/A`, and `testing` is on the rule's `UnsuitableWording` list
+(alongside `test`, `tbd`, `n/a`, `none`, `unknown`, `rma`, `return`, `credit`), so
+Rule 3 suppressed the Sidemark and both sends produced the PO on its own. Placeholder
+job names make the Job half look dead.
+
+**Reference orders given to Chad** — all six confirmed present in P21Dev with these
+values (read-only `oe_hdr` query, 12/09):
+
+| Order | PO | Job | Expected |
+|---|---|---|---|
+| 6134981 | `1604` (4) | `Farmers Savings Bank` (20) | both in full — **observed**, delivered 11/20 |
+| 6097361 | `261082-MY` (9) | `Regal Town Center` (17) | both in full |
+| 5555124 | 32 chars | `Aquaproof Lighthouse` (20) | budget 16, Job shortened at a word break to `Aquaproof` |
+| 5912446 | 50 chars | `JOHNSON, KIM -RK` (16) | budget negative, Job dropped, PO never shortened |
+| 6126241 | 50 chars | none | PO only |
+| 6134956 | none | none | subject untouched, nothing appended |
+
+Only 6134981 has actually been sent. The other five are **replayed from the rule's
+own constants** (`SubjectCap` 60, `PoLabel`, `SidemarkLabel`, `MinSidemarkLen` 3,
+`budget = effectiveCap - newSubject.Length - 1 - SidemarkLabel.Length`), not observed
+— say so if they are quoted anywhere. A background scan of 2026 Dev orders returned
+about 24 more ordinary both-fit pairs (6135034, 6134992, 6134964 ...) but no better
+edge cases.
+
+**Assignment email drafted to the clipboard** and saved as
+`scratchpad\SA54321-assign-chad-dev-testing-20261209.txt`. It carries the six orders,
+the placeholder-job-name warning, "one order per Send", and the live-email precaution
+(Dev customer records hold real addresses — the Recipients tab must show the tester's
+own address). **Neither the send nor the SysAid reassignment can be verified from
+here.** Character counts and the `company_id` gap were deliberately left out of it.
+
+**Still not deployed anywhere.** Play has no registration for this rule; Prod is
+untouched.
+
 ## 2026-11-20 — first end-to-end proof in P21Dev (nothing deployed)
 
 Mark sent a test acknowledgement for **order 6134981** from P21Dev. The delivered
@@ -1125,6 +1187,7 @@ a dropped `form_type` breaks both silently.
 - Process document v0.2 (`Docs\Order-Acknowledgement-Process-Document-v0.2.docx`) built from Dev; not sent.
 
 ## Status 2026-11-24 (Dev) - KNOWN DEFECT: multi-order send (fix NOT built)
+- **12/09 decision: NOT being fixed** - accepted behaviour, nobody uses multi-order sends; see the 2026-12-09 section at the top.
 - **Finding:** the Order Acknowledgement Report window can email several orders in one run. `asi_email_context_flag` stores the whole list in `document_nos` (e.g. `6133508,6133504,6133502,...`), but `asi_oe_order_ack_email_subject` fires ONCE per run and `ParseFirstOrderNo` uses only the first number, so one subject (`| PO 058269 | Job COLIN`) is written and P21 reuses it for every email - including emails to OTHER customers. Proven 11/24 in Dev: orders 6133501-6133508 -> 7 emails, all stamped with 6133508's PO/Job (Dev `business_rule_log` shows one `-> '| PO 058269 | Job COLIN'` line at 12:07:03). Rule 5 (location 281) also checks only the first order. The window includes cancelled orders and RMAs (RMA 6133507 was stamped); deleted orders are skipped.
 - **Usage:** none in Prod ever - `email_log` (asdwdb01) has no send with several order numbers sharing sender + recipient + timestamp back to Aug 2016. So not urgent, but it is a data-exposure path if someone tries it.
 - **Proposed fix (needs Mark's OK, then DLL rebuild + Dev test, Prod via the normal deploy):** in `ProcessEmailInfo`, split `document_nos` on commas; if more than one order, log "batch send - subject left unchanged" and return; add `rma_flag` to the oe_hdr lookup and return unchanged for an RMA. No table change, flag rule untouched. Test: single order still stamps; the 11/24 run (6133501-6133508) leaves every subject at the P21 default; one-customer run (1001991) too.
