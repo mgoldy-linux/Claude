@@ -9,7 +9,7 @@
 ## Target environments
 - BRR / UAT (`P21BusinessRules` @ `P21Dev.allsurfaces.com`) — **DONE 2026-12-01**, proven in Postman.
 - Dev (`P21Dev`) — works but over-open (W rows all 0); see the tracker, not final.
-- Prod (`P21` @ `P21.allsurfaces.com`) — **NOT started.** Needs sign-off + IT approval first.
+- Prod (`P21` @ `P21.allsurfaces.com`) — **DONE 2026-12-09** (DB change only) via `Sql-Scripts\Dynachange\Prod-Enable-Global-Price-Level-Name-SystemAdmin-Only.sql`: "COMMITTED: 2 rows updated" (uids 3056 Page + 2050 Book, role 18, protect 0; other 8 rows unchanged). **Still to do at go-live:** recycle the Prod `uiserver0` pool with Tony (name unconfirmed), get a new token, test with an UPDATE using a real key, run the role-ALL negative test. Re-check the two rows still read 0 if Prod is refreshed before then.
 
 ## Dependencies & deploy order
 1. Make the change in SQL (script above) — System Admin R rows only.
