@@ -55,3 +55,9 @@ Play (`P21Play` @ `P21Dev.allsurfaces.com`) first -> Prod (`P21` @ `P21.allsurfa
 - `Sql-Scripts/Inventory/SA-56558-Zero-LOST-Residue-PROD-Round2.sql` - same logic as the 10/7 script, scoped to CON88015121 and CONUP160121 (0.008 / 0.006 left in LOST), `@Commit` defaults to 0. Previewed, then applied 10/9: 8 rows (2/2/2/2), logged in `dbo.asi_sa56558_lost_cleanup_log`. Rollback = same log table, `before_qty` per `row_key`.
 - **WARNING:** the 10/7 `-PROD.sql` has `@Commit = 1` in the file (its header says 0). Set it to 0 before any reuse.
 - CONAP412121 83.34: `inv_loc.qty_allocated` = 83.34 from **Inventory Return Entry #3070** (3/20/2026, tdoerr, nothing picked). Not changed by us - Teresa cancels/updates it in P21, then writes off. Find such allocations with `p21_view_find_transaction_allocations` (inv_mast_uid + location_id).
+
+## Addendum 2026-12-10 - SA 61305 (same pattern, 3 more items) - APPLIED IN PROD
+- New ticket, same cause: CON88062121 (0.001), LFCOUBAII900110 (0.003), CBLAP107FH (0.000400026, not lot tracked) left in the 342 LOST bin.
+- `Sql-Scripts/SA61305-LOST-Bin-Zero-Balance-Check-Loc342.sql` (read-only check, 12-decimal) -> `Sql-Scripts/Inventory/SA-61305-Zero-LOST-Residue.sql` (preview default, P21 or P21Play only). Applied in Prod by Mark 12/10; 9 rows (xref 2 / lot 2 / bin 3 / loc 2), logged in the same `dbo.asi_sa56558_lost_cleanup_log`, stamp `SA61305_zero_lost_residue`.
+- **Difference from the 10/7 script:** inv_loc is reduced only when it contains the LOST quantity (`loc_remove`). CBLAP107FH's inv_loc did not, so only its inv_bin row was zeroed.
+- Rollback: same log table (`before_qty`/`after_qty` by item + `row_key`). Awaiting Teresa's confirmation; AFTER check not reviewed.
